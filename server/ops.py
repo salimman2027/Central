@@ -183,7 +183,7 @@ def digest_html(exts: set | None = None, title: str = "") -> str:
             continue
         out.append(f'<h3 style="margin:18px 0 6px">👥 {e(tn or "بدون فريق")} — {tot("calls", rs)} مكالمة · {tot("appts", rs)} ميعاد</h3>')
         out.append(f'<table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="background:#f1f5f9"><th style="{td}">الموظف</th><th style="{td}">مكالمات</th><th style="{td}">اترد</th><th style="{td}">دقايق</th><th style="{td}">مواعيد</th><th style="{td}">التقييم</th><th style="{td}">النقط</th></tr>'
-                   + "".join(f'<tr><td style="{td}"><b>{e(r["name"])}</b> <span style="color:#94a3b8">{r["ext"]}</span></td><td style="{td}">{r["calls"]}</td><td style="{td}">{r["answered"]}</td>'
+                   + "".join(f'<tr><td style="{td}"><b>{e(r["name"])}</b> <span style="color:#94a3b8">{e(str(r["ext"]))}</span></td><td style="{td}">{r["calls"]}</td><td style="{td}">{r["answered"]}</td>'
                              f'<td style="{td}">{r["talkMin"]}</td><td style="{td}">{r["appts"]}</td><td style="{td}">{r["score"] if r["score"] is not None else "—"}</td><td style="{td}"><b>{r["points"]}</b></td></tr>' for r in rs) + '</table>')
     try:   # الأهداف (الشهر لحد النهارده)
         import goals as G

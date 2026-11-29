@@ -444,6 +444,18 @@ def unread_for(ext: str) -> int:
     return int(r["n"] or 0)
 
 
+def _safe_file(f, r, **kw):
+    """ميديا الواتساب جاية من العميل: نعرضها inline بس لو نوعها آمن (صورة/صوت/فيديو/PDF) — غير كده تنزيل. و nosniff دايمًا."""
+    mime = (r["mime"] or "").lower().split(";")[0].strip()
+    ok = (mime.startswith(("image/", "audio/", "video/")) and "svg" not in mime) or mime == "application/pdf"
+    hdr = {"X-Content-Type-Options": "nosniff"}
+    if not ok:
+        hdr["Content-Security-Policy"] = "sandbox"
+    kw.setdefault("headers", {}).update(hdr)
+    return FileResponse(f, media_type=(mime if ok else "application/octet-stream"), filename=r["filename"] or None,
+                        content_disposition_type="inline" if ok else "attachment", **kw)
+
+
 # ------------------------------------------------------------------ اللوحة (المدير والقادة)
 def _scope_exts():
     sc = CTX["scope"]()
@@ -598,7 +610,7 @@ def api_media(mid: int):
     sx = _scope_exts()
     if sx is not None and (not c or c["ext"] not in sx):
         raise HTTPException(403)
-    return FileResponse(f, media_type=r["mime"] or None, filename=r["filename"] or None, content_disposition_type="inline")
+    return _safe_file(f, r)
 
 
 # ------------------------------------------------------------------ التطبيق (المندوب: عملاؤه بس)
@@ -667,5 +679,4 @@ async def app_media(request: Request):
     c = conv(r["phone"])
     if not c or c["ext"] != ext:
         raise HTTPException(403)
-    return FileResponse(f, media_type=r["mime"] or None, filename=r["filename"] or None, content_disposition_type="inline",
-                        headers=HDR)
+    return _safe_file(f, r, headers=HDR)

@@ -215,7 +215,7 @@ ipcMain.on("nq:version", (e) => { e.returnValue = app.getVersion(); });
 
 // ---------- التحديث من جوه البرنامج ----------
 // بترفع على GitHub Release ملفين بس: latest.json + ملف الـ Setup. كل موظف بيظهرله زرار "تحديث" وبيدوس عليه وخلاص.
-const UPDATE_BASE = process.env.NQ_UPDATE || (readCfg().updateUrl || "https://github.com/khaledmahmoudmostafa94-cpu/nq-phone-releases/releases/latest/download/");
+const UPDATE_BASE = process.env.NQ_UPDATE || (readCfg().updateUrl || "https://github.com/ittestnq-spec/NQ-Phone-v2026/releases/latest/download/");
 let updInfo = null, updBusy = false;
 const vnum = (v) => String(v || "0").split(".").map((x) => parseInt(x, 10) || 0);
 const newer = (a, b) => { const x = vnum(a), y = vnum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) > (y[i] || 0)) return true; if ((x[i] || 0) < (y[i] || 0)) return false; } return false; };

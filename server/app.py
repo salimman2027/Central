@@ -330,6 +330,15 @@ async def leader_scope(request, call_next):
     return resp
 
 
+@app.middleware("http")
+async def security_headers(request, call_next):
+    resp = await call_next(request)
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("Referrer-Policy", "same-origin")
+    resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    return resp
+
+
 @app.get("/api/whoami")
 def whoami(request: Request):
     sc = SCOPE.get()

@@ -1070,9 +1070,8 @@ function show(id) {
   document.querySelectorAll("#tabbar button").forEach(b => b.classList.toggle("sel", b.dataset.s === id));
   if (id === "scrDial") try { NQHome.render(); } catch (e) {}
 }
+function jsq(t){return String(t??'').replace(/[^A-Za-z0-9 ]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'))}   // قيمة نصية آمنة جوه onclick='...' (بتتحوّل لـ \uXXXX وبترجع لأصلها وقت التنفيذ)
 function esc(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
-/* نص جوه onclick="..." : بيطلع JS string literal آمن (JSON) ومتعمله escape للـ HTML — من غير كده اسم زي  x');alert(1)//  بيتنفّذ */
-function jsq(v) { return esc(JSON.stringify(String(v ?? ""))); }
 /* ===== مهام اليوم (To-Do) ===== */
 const NQTodo = {
   _it: null,
@@ -1111,9 +1110,9 @@ const NQTodo = {
     const pct = total ? Math.round(done * 100 / total) : 0;
     if ($("tdProg")) { $("tdProg").textContent = `خلّصت ${done} من ${total}`; $("tdPct").textContent = pct + "%"; $("tdBar").style.width = pct + "%"; }
     if ($("tdAuto")) $("tdAuto").innerHTML = au.map(a => `<div class="logrow" style="cursor:pointer;align-items:center" onclick="${a.go}"><span style="font-size:20px">${a.n ? "⬜" : "✅"}</span><div class="info" style="flex:1;${a.n ? "" : "opacity:.55;text-decoration:line-through"}"><b>${a.t}</b><small>${a.n ? `فاضل ${a.n}${a.of ? " من " + a.of : ""}` : "خلصانة 👏"}</small></div><span style="opacity:.5">‹</span></div>`).join("");
-    if ($("tdList")) $("tdList").innerHTML = it.length ? it.map(x => `<div class="logrow" style="align-items:center"><button class="iconbtn" style="width:34px;height:34px;font-size:18px" onclick="NQTodo.act(${jsq(x.id)},'toggle')">${x.done ? "✅" : "⬜"}</button>
+    if ($("tdList")) $("tdList").innerHTML = it.length ? it.map(x => `<div class="logrow" style="align-items:center"><button class="iconbtn" style="width:34px;height:34px;font-size:18px" onclick="NQTodo.act('${jsq(x.id)}','toggle')">${x.done ? "✅" : "⬜"}</button>
       <div class="info" style="flex:1;min-width:0;${x.done ? "opacity:.55;text-decoration:line-through" : ""}"><b style="white-space:normal">${esc(x.text)}</b><small>${x.time ? "⏰ " + esc(x.time) : ""}${x.carried ? " · 🔁 من امبارح" : ""}</small></div>
-      <button class="iconbtn" style="width:30px;height:30px;font-size:13px;opacity:.6" onclick="NQTodo.act(${jsq(x.id)},'del')" title="امسح">✕</button></div>`).join("") : `<div class="muted" style="padding:10px 4px;font-size:13px">لسه مفيش مهام — اكتب أول مهمة فوق ✍️</div>`;
+      <button class="iconbtn" style="width:30px;height:30px;font-size:13px;opacity:.6" onclick="NQTodo.act('${jsq(x.id)}','del')" title="امسح">✕</button></div>`).join("") : `<div class="muted" style="padding:10px 4px;font-size:13px">لسه مفيش مهام — اكتب أول مهمة فوق ✍️</div>`;
     const left = it.filter(x => !x.done).length + au.filter(a => a.n).length;
     const b = $("todoBadge"); if (b) { b.textContent = left || ""; b.style.display = left ? "" : "none"; }
   },
@@ -1138,7 +1137,7 @@ const NQMe = {
   show(retried) {
     const m = (NQInbox.data && NQInbox.data.me) || {};
     const ext = m.ext || NQPhone.ext || "—";
-    const row = (k, v, copy) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line,#e5e7eb)"><span style="opacity:.7">${k}</span><b class="ltr" style="direction:ltr">${esc(v || "—")}</b>${copy && v ? `<button class="iconbtn" style="width:32px;height:32px;font-size:14px" onclick="navigator.clipboard&&navigator.clipboard.writeText(${jsq(v)});toast('اتنسخ ✓')">📋</button>` : ""}</div>`;
+    const row = (k, v, copy) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line,#e5e7eb)"><span style="opacity:.7">${k}</span><b class="ltr" style="direction:ltr">${esc(v || "—")}</b>${copy && v ? `<button class="iconbtn" style="width:32px;height:32px;font-size:14px" onclick="navigator.clipboard&&navigator.clipboard.writeText('${jsq(v)}');toast('اتنسخ ✓')">📋</button>` : ""}</div>`;
     const dev = m.device ? `جهاز ${m.device} · بورت ${m.port}` : "";
     let o = document.getElementById("meSheet");
     if (!o) { o = document.createElement("div"); o.id = "meSheet"; o.onclick = e => { if (e.target === o) o.remove(); };
@@ -1183,7 +1182,7 @@ const NQDir = {
     const list = this.people.filter(p => /^\d+$/.test(p.ext) && (!q || (p.name || "").toLowerCase().includes(q) || p.ext.includes(q)))
       .sort((a, b) => (ord[a.state] ?? 3) - (ord[b.state] ?? 3) || (+a.ext - +b.ext));
     l.innerHTML = list.map(p => { const [c, t] = this.ST[p.state] || this.ST.off;
-      return `<div class="dir-row" onclick="NQDir.call(${jsq(p.ext)})"><div class="av">${esc((p.name || p.ext).trim().charAt(0).toUpperCase())}</div>
+      return `<div class="dir-row" onclick="NQDir.call('${jsq(p.ext)}')"><div class="av">${esc((p.name || p.ext).trim().charAt(0).toUpperCase())}</div>
         <div style="flex:1;min-width:0"><div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.name || "تحويلة " + p.ext)}</div>
         <div style="font-size:12.5px;opacity:.75"><span class="dot" style="background:${c}"></span>${t}</div></div>
         <b style="direction:ltr;font-size:17px">${esc(p.ext)}</b><span style="font-size:20px">📞</span></div>`; }).join("")
@@ -1329,11 +1328,11 @@ const NQHome = {
         <div class="hp-ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="bg"/><circle cx="50" cy="50" r="44" class="fg" style="stroke-dasharray:${(C * pct / 100).toFixed(1)} ${C.toFixed(1)}"/></svg>
           <div>${goal ? `<b>${pct}%</b><small>${out}/${goal}</small>` : `<b>${out}</b><small>صادرة</small>`}</div></div></div>
       <div class="hp-stats"><div><b>${td.length}</b><small>مكالمات اليوم</small></div><div><b>${ans.length}</b><small>اتردّ عليها</small></div><div><b>${NQHome.fmt(talk)}</b><small>وقت الكلام</small></div><div class="${miss ? "warn" : ""}"><b>${miss}</b><small>فايتة</small></div></div>
-      ${top.length ? `<div class="hp-h">الأكتر اتصالًا</div><div class="hp-top">${top.map(f => `<button onclick="NQHome.dial(${jsq(f.n)})" title="${esc(f.n)}"><i>${esc((f.name || f.n).trim().charAt(0))}</i><span>${esc(f.name || f.n)}</span><small>${f.c}×</small></button>`).join("")}</div>` : ""}
+      ${top.length ? `<div class="hp-h">الأكتر اتصالًا</div><div class="hp-top">${top.map(f => `<button onclick="NQHome.dial('${jsq(f.n)}')" title="${esc(f.n)}"><i>${esc((f.name || f.n).trim().charAt(0))}</i><span>${esc(f.name || f.n)}</span><small>${f.c}×</small></button>`).join("")}</div>` : ""}
       <div class="hp-h">آخر المكالمات</div>
-      <div class="hp-list">${recent.length ? recent.map(h => `<div class="hp-row" onclick="NQHome.fill(${jsq(h.number)})"><span class="hp-ic ${ic(h)}"><svg viewBox="0 0 24 24">${SV[ic(h)]}</svg></span>
+      <div class="hp-list">${recent.length ? recent.map(h => `<div class="hp-row" onclick="NQHome.fill('${jsq(h.number)}')"><span class="hp-ic ${ic(h)}"><svg viewBox="0 0 24 24">${SV[ic(h)]}</svg></span>
         <div><b>${esc(h.name || h.number)}</b><small>${h.name ? `<bdi dir="ltr">${esc(h.number)}</bdi> · ` : ""}${NQHome.ago(h.started)}${h.answered ? " · " + NQHome.fmt(h.duration || 0) : h.direction === "in" ? " · فايتة" : " · محدّش رد"}</small></div>
-        <button onclick="event.stopPropagation();NQHome.dial(${jsq(h.number)})" aria-label="اتصل">☎</button></div>`).join("") : `<div class="hp-empty">أول ما تتكلم هتلاقي مكالماتك هنا</div>`}</div>`;
+        <button onclick="event.stopPropagation();NQHome.dial('${jsq(h.number)}')" aria-label="اتصل">☎</button></div>`).join("") : `<div class="hp-empty">أول ما تتكلم هتلاقي مكالماتك هنا</div>`}</div>`;
   }
 };
 setInterval(() => { try { if ($("scrDial").classList.contains("on")) NQHome.render(); } catch (e) {} }, 30000);
@@ -1733,7 +1732,7 @@ const NQPhone = {
     o = document.createElement("div"); o.id = "audSheet"; o.onclick = e => { if (e.target === o) o.remove(); };
     o.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:9999;display:flex;align-items:flex-end;justify-content:center";
     o.innerHTML = `<div style="background:var(--card,#fff);color:var(--fg,#111);width:100%;max-width:420px;border-radius:18px 18px 0 0;padding:14px 14px 22px">
-      <b style="display:block;margin-bottom:8px">🔈 الصوت يطلع من فين؟</b>${opts.map(([k, i, n]) => `<button onclick="NQPhone.setRoute('${k}')" style="display:flex;gap:12px;align-items:center;width:100%;padding:13px 10px;border:0;border-radius:12px;margin-bottom:6px;font:inherit;font-size:16px;cursor:pointer;background:${r.current === k ? "var(--pri)" : "rgba(0,0,0,.05)"};color:${r.current === k ? "#fff" : "inherit"}"><span style="font-size:22px">${i}</span>${esc(n)}${r.current === k ? " ✓" : ""}</button>`).join("")}</div>`;
+      <b style="display:block;margin-bottom:8px">🔈 الصوت يطلع من فين؟</b>${opts.map(([k, i, n]) => `<button onclick="NQPhone.setRoute('${jsq(k)}')" style="display:flex;gap:12px;align-items:center;width:100%;padding:13px 10px;border:0;border-radius:12px;margin-bottom:6px;font:inherit;font-size:16px;cursor:pointer;background:${r.current === k ? "var(--pri)" : "rgba(0,0,0,.05)"};color:${r.current === k ? "#fff" : "inherit"}"><span style="font-size:22px">${i}</span>${esc(n)}${r.current === k ? " ✓" : ""}</button>`).join("")}</div>`;
     document.body.appendChild(o);
   },
   setRoute(k) { const o = document.getElementById("audSheet"); if (o) o.remove(); try { Android.setAudioRoute(k); } catch (e) {} this._micOn(); },
@@ -2337,7 +2336,7 @@ const NQPerf = {
           let sub = "";
           if (d) sub = e && e.after != null ? `خلّصته ${ago(d)} · تقييم مكالماتك من ساعتها <b>${e.after}</b>${e.before != null ? ` (قبلها ${e.before}) <b class="${e.delta >= 0 ? "up" : "down"}">${e.delta >= 0 ? "▲ +" : "▼ "}${e.delta}</b>` : ""} · ${e.n} مكالمة`
             : `خلّصته ${ago(d)} · السيستم هيقيّمك من مكالماتك الجاية`;
-          return `<label class="todo ${d ? "done" : ""}"><input type="checkbox" ${d ? "checked" : ""} onchange="NQPerf.check(${jsq(id)},this.checked,this)"><span><span class="t">${esc(a)}</span>${sub ? `<small>${sub}</small>` : ""}</span></label>`; }).join("") + `</details>`;
+          return `<label class="todo ${d ? "done" : ""}"><input type="checkbox" ${d ? "checked" : ""} onchange="NQPerf.check('${jsq(id)}',this.checked,this)"><span><span class="t">${esc(a)}</span>${sub ? `<small>${sub}</small>` : ""}</span></label>`; }).join("") + `</details>`;
     }).join("");
     return h;
   },
@@ -2437,12 +2436,12 @@ const NQInbox = {
     const wait = m => m < 60 ? `${m} دقيقة` : m < 1440 ? `${Math.floor(m / 60)} ساعة` : `${Math.floor(m / 1440)} يوم`;
     box.innerHTML = `<b>📞 اتصلوا بيك ومحدش رد (${cb.length}) — رجّع الاتصال</b>` + cb.map(c => `<div class="logrow"><div class="info" style="flex:1;min-width:0"><b>${esc(c.customer || c.number)}</b>
       <small class="${c.waitMin > 60 ? "ib-late" : ""}">${c.customer ? `<span class="n">${esc(c.number)}</span> · ` : ""}اتصل ${c.missed} مرة · مستني من ${wait(c.waitMin)}${c.tries ? ` · حاولت ${c.tries} مرة ومردش` : ""}</small></div>
-      <button class="mini done" title="خلصت — اقفلها" onclick="NQInbox.done('cb',${jsq(c.digits)},this)">✓</button><button class="mini wa" onclick="NQWA.open(${jsq(c.number)},${jsq(c.customer || "")})">💬</button><button class="mini call" onclick="NQInbox.call(${jsq(c.number)},${jsq(c.customer || "")})">📞</button></div>`).join("");
+      <button class="mini done" title="خلصت — اقفلها" onclick="NQInbox.done('cb','${jsq(c.digits)}',this)">✓</button><button class="mini wa" onclick="NQWA.open('${jsq(c.number)}','${jsq(c.customer || "")}')">💬</button><button class="mini call" onclick="NQInbox.call('${jsq(c.number)}','${jsq(c.customer || "")}')">📞</button></div>`).join("");
   },
   renderList() {
     const { cb, fu, ld } = this.items();
     const row = (title, sub, num, late, kind, key) => `<div class="logrow"><div class="info" style="flex:1;min-width:0"><b>${esc(title)}</b><small class="${late ? "ib-late" : ""}">${sub}</small></div>
-      <button class="mini done" title="خلصت — اقفلها" onclick="NQInbox.done(${jsq(kind)},${jsq(key)},this)">✓</button><button class="mini wa" onclick="NQWA.open(${jsq(num)},${jsq(title)})">💬</button><button class="mini call" onclick="NQInbox.call(${jsq(num)},${jsq(title)})">📞</button></div>`;
+      <button class="mini done" title="خلصت — اقفلها" onclick="NQInbox.done('${jsq(kind)}','${jsq(key)}',this)">✓</button><button class="mini wa" onclick="NQWA.open('${jsq(num)}','${jsq(title)}')">💬</button><button class="mini call" onclick="NQInbox.call('${jsq(num)}','${jsq(title)}')">📞</button></div>`;
     const wait = m => m < 60 ? `${m} دقيقة` : m < 1440 ? `${Math.floor(m / 60)} ساعة` : `${Math.floor(m / 1440)} يوم`;
     let h = "";
     h += `<div class="card"><b>📞 عملاء اتصلوا ومحدش رد (${cb.length})</b><div class="ib-h">رد عليهم بسرعة — بيختفوا أول ما حد يكلمهم ويردوا</div>` +
@@ -2544,10 +2543,10 @@ const NQEng = {
     show("scrEng"); this.paint(); this.load();
   },
   paint() {
-    $("engChips").innerHTML = this.list.length > 1 ? this.list.map(e => `<button class="${e.id === this.eid ? "sel" : ""}" onclick="NQEng.eid=JSON.parse(${jsq(JSON.stringify(e.id))});NQEng.paint();NQEng.load()">👷 ${esc(e.name)}</button>`).join("") : `<b style="padding:4px 2px">👷 ${esc(this.list[0].name)}</b>`;
+    $("engChips").innerHTML = this.list.length > 1 ? this.list.map(e => `<button class="${e.id === this.eid ? "sel" : ""}" onclick="NQEng.eid=${e.id};NQEng.paint();NQEng.load()">👷 ${esc(e.name)}</button>`).join("") : `<b style="padding:4px 2px">👷 ${esc(this.list[0].name)}</b>`;
     const days = ["الأحد", "الاتنين", "التلات", "الأربع", "الخميس", "الجمعة", "السبت"];
     let h = ""; for (let i = 0; i < 10; i++) { const d = new Date(Date.now() + i * 864e5), k = isoDay(d);
-      h += `<button class="${k === this.date ? "sel" : ""}" onclick="NQEng.date='${k}';NQEng.paint();NQEng.load()"><small>${i === 0 ? "النهارده" : i === 1 ? "بكرة" : days[d.getDay()]}</small>${d.getDate()}/${d.getMonth() + 1}</button>`; }
+      h += `<button class="${k === this.date ? "sel" : ""}" onclick="NQEng.date='${jsq(k)}';NQEng.paint();NQEng.load()"><small>${i === 0 ? "النهارده" : i === 1 ? "بكرة" : days[d.getDay()]}</small>${d.getDate()}/${d.getMonth() + 1}</button>`; }
     $("engDays").innerHTML = h;
   },
   async load() {
@@ -2585,7 +2584,7 @@ const NQChat = {
   paint() {
     if (!this.ready) { $("chList").innerHTML = `<div style="color:var(--muted)">واتساب الشركة لسه مش متربط — كلّم المدير</div>`; return; }
     const q = $("chQ").value.trim(), L = this.items.filter(x => !q || (x.name + x.local + x.lastText).includes(q));
-    $("chList").innerHTML = L.length ? L.map(x => `<div class="ch-row" onclick="NQChat.open(${jsq(x.phone)},${jsq(x.name)})"><div class="av">${esc((x.name || "؟").trim()[0] || "؟")}</div>
+    $("chList").innerHTML = L.length ? L.map(x => `<div class="ch-row" onclick="NQChat.open('${jsq(x.phone)}',decodeURIComponent('${encodeURIComponent(x.name || "").replace(/'/g, "%27")}'))"><div class="av">${esc((x.name || "؟").trim()[0] || "؟")}</div>
       <div class="mid"><b>${x.optedOut ? "🚫 " : ""}${esc(x.name || x.local)}</b><small>${esc(x.lastText || "")}</small></div><div class="end"><span>${x.lastAt ? this.when(x.lastAt) : ""}</span>${x.unread ? `<span class="ub">${x.unread}</span>` : ""}</div></div>`).join("")
       : `<div style="color:var(--muted);padding:8px">مفيش محادثات لسه — دوس "＋ جديد" أو 💬 جنب أي مكالمة</div>`;
     const n = this.items.reduce((a, x) => a + (x.unread || 0), 0); $("waBadge").textContent = n || "";
@@ -2871,7 +2870,7 @@ const NQQR = {
     this.show(r); this.hist();
   },
   show(r) {
-    const b = (lbl, js, cls = "btn o") => `<button class="${cls}" style="flex:1;min-width:120px" onclick="${js}">${lbl}</button>`, q = x => jsq(x);
+    const b = (lbl, js, cls = "btn o") => `<button class="${cls}" style="flex:1;min-width:120px" onclick="${js}">${lbl}</button>`, q = x => "'" + jsq(x) + "'";   /* نص من QR ممكن يكون مقصود يكسر الـ onclick */
     let main = "", acts = "";
     if (r.kind === "phone") {
       main = `<div style="font-size:26px;font-weight:700;direction:ltr;text-align:center">${esc(r.phone)}</div>${r.name ? `<div style="text-align:center">👤 ${esc(r.name)}</div>` : ""}`;
@@ -3242,7 +3241,7 @@ const NQFiles = {
     } catch (e) { if (/التحويلة/.test(e.message)) this.prog("⚠️ " + e.message, true); }
   },
   renderTo() {
-    const btn = (id, label, sub = "") => `<button data-to="${id}" class="${this.to === id ? "sel" : ""}" onclick="NQFiles.pick_to(${jsq(id)})">${label}${sub ? `<small>${sub}</small>` : ""}</button>`;
+    const btn = (id, label, sub = "") => `<button data-to="${id}" class="${this.to === id ? "sel" : ""}" onclick="NQFiles.pick_to('${jsq(id)}')">${label}${sub ? `<small>${sub}</small>` : ""}</button>`;
     let h = "";
     if (this.creds().ext) {
       h += this.people.map(p => btn(p.ext, "👤 " + esc(p.name || p.ext), p.name ? p.ext : "")).join("");
@@ -3279,8 +3278,8 @@ const NQFiles = {
   },
   done(ok, links) {
     this.prog(`✔ اتبعت ${ok} ${ok > 1 ? "ملفات" : "ملف"}` + links.map(l => `<div class="fmsg" style="direction:ltr">${esc(l)}</div>
-      <div style="display:flex;gap:8px;margin-top:6px"><button class="btn light" style="flex:1" onclick="NQFiles.copy(${jsq(l)})">📋 نسخ اللينك</button>
-      ${IS_APP ? `<button class="btn" style="flex:1" onclick="Android.shareText(${jsq(l)})">📲 مشاركة</button>` : ""}</div>`).join(""));
+      <div style="display:flex;gap:8px;margin-top:6px"><button class="btn light" style="flex:1" onclick="NQFiles.copy(decodeURIComponent('${encodeURIComponent(l).replace(/'/g, "%27")}'))">📋 نسخ اللينك</button>
+      ${IS_APP ? `<button class="btn" style="flex:1" onclick="Android.shareText(decodeURIComponent('${encodeURIComponent(l).replace(/'/g, "%27")}'))">📲 مشاركة</button>` : ""}</div>`).join(""));
     this.refresh();
   },
   copy(t) { try { navigator.clipboard.writeText(t); toast("اتنسخ ✓"); } catch (e) { prompt("انسخ:", t); } },
@@ -3308,11 +3307,11 @@ const NQFiles = {
       const when = new Date(f.created).toLocaleString("ar-EG", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
       const acts = f.kind === "text"
         ? `<button onclick="NQFiles.copy(${esc(JSON.stringify(f.text))})">📋</button>`
-        : `<button title="فتح" onclick="NQFiles.get(${jsq(f.id)},'open')">👁</button><button title="مشاركة" onclick="NQFiles.get(${jsq(f.id)},'share')">📲</button>`;
+        : `<button title="فتح" onclick="NQFiles.get('${jsq(f.id)}','open')">👁</button><button title="مشاركة" onclick="NQFiles.get('${jsq(f.id)}','share')">📲</button>`;
       return `<div class="fitem ${which === "inbox" && !f.seen ? "new" : ""}"><div class="ic">${this.icon(f)}</div>
         <div class="t"><b>${esc(f.name)}</b><small>${who} · ${when}${f.kind !== "text" ? " · " + fmtSize(f.size) : ""}</small>
-        ${f.kind === "text" ? `<div class="fmsg">${esc(f.text)}</div>` : ""}${f.link ? `<div class="fmsg" style="direction:ltr;font-size:12px" onclick="NQFiles.copy(${jsq(f.link)})">🔗 ${esc(f.link)}</div>` : ""}</div>
-        <div class="acts2">${acts}${which === "sent" ? `<button title="مسح" onclick="NQFiles.del(${jsq(f.id)})">🗑</button>` : ""}</div></div>`;
+        ${f.kind === "text" ? `<div class="fmsg">${esc(f.text)}</div>` : ""}${f.link ? `<div class="fmsg" style="direction:ltr;font-size:12px" onclick="NQFiles.copy('${jsq(f.link)}')">🔗 ${esc(f.link)}</div>` : ""}</div>
+        <div class="acts2">${acts}${which === "sent" ? `<button title="مسح" onclick="NQFiles.del('${jsq(f.id)}')">🗑</button>` : ""}</div></div>`;
     }).join("") : `<div class="muted" style="padding:30px;text-align:center">${which === "inbox" ? "مفيش ملفات جاتلك" : "لسه مبعتش حاجة"}</div>`;
   },
   async get(id, mode) {
@@ -3360,7 +3359,7 @@ window.onLocalIncoming = r => toast(`📥 ${r.from} بيبعتلك ${r.files.len
 window.onLocalReceived = r => {
   toast(`✔ وصل ${r.name} من ${r.from}`);
   const h = `<div class="fitem new"><div class="ic">📶</div><div class="t"><b>${esc(r.name)}</b><small>من ${esc(r.from)} على الواي فاي · التنزيلات/NQ</small></div>
-    <div class="acts2"><button onclick="Android.openUri(${jsq(r.uri)},${jsq(r.mime)})">👁</button><button onclick="Android.shareUriStr(${jsq(r.uri)},${jsq(r.mime)})">📲</button></div></div>`;
+    <div class="acts2"><button onclick="Android.openUri('${jsq(r.uri)}','${jsq(r.mime)}')">👁</button><button onclick="Android.shareUriStr('${jsq(r.uri)}','${jsq(r.mime)}')">📲</button></div></div>`;
   $("fInbox").insertAdjacentHTML("afterbegin", h);
 };
 window.onScanDone = r => {

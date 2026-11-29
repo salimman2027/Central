@@ -25,6 +25,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           cd nqcall/test/shots && for f in *.png; do cp "$f" "screen-$f"; done
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "NQ (latest)" --notes "آخر النسخ" --latest || true
           gh release upload latest screen-*.png --clobber
 
   android:
@@ -45,6 +46,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           cp nqcall/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk NQ-Call.apk
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "NQ (latest)" --notes "آخر النسخ" --latest || true
           gh release upload latest NQ-Call.apk --clobber
 
   windows:
@@ -70,4 +72,5 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           cp nqcall/dist/NQ-Call-Setup.exe NQ-Call-Setup.exe
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "NQ (latest)" --notes "آخر النسخ" --latest || true
           gh release upload latest NQ-Call-Setup.exe --clobber

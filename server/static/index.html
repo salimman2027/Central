@@ -1212,7 +1212,7 @@ async function holBanner(){ const box=$('holBanner'); if(!box)return;
 setTimeout(holBanner,1500); setInterval(holBanner,1800000);
 async function refresh(){
   try{ const [f,t]=rangeAll(); await loadCalls(f,t); renderAll(); renderLog(); renderReport(); }
-  catch(e){ $('kpis').innerHTML=`<div class="kpi red"><div class="l">تعذّر تحميل المكالمات من السنترال</div><div class="s">${e.message}</div></div>`; }
+  catch(e){ $('kpis').innerHTML=`<div class="kpi red"><div class="l">تعذّر تحميل المكالمات من السنترال</div><div class="s">${esc(e.message)}</div></div>`; }
 }
 
 /* ============ HELPERS ============ */
@@ -1233,12 +1233,12 @@ function catOk(rep){const v=($('fCat')||{}).value||'';const tm=TEAMS.find(t=>t.i
 function fillSelects(){
   if($('fCat')){$('fCat').innerHTML='<option value="">📊 المحسوبة في التقارير</option><option value="*">كل الفئات</option>'+CATS.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}${c.report?'':' (مش محسوبة)'}</option>`).join('');
     $('fCat').onchange=()=>{try{refresh()}catch(e){}};}
-  const t='<option value="">كل الفرق</option>'+TEAMS.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
+  const t='<option value="">كل الفرق</option>'+TEAMS.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
   $('fTeam').innerHTML=t;$('rTeam').innerHTML=t;
-  const r='<option value="">كل المناديب</option>'+REPS.map(r=>`<option value="${r.id}">${r.name}</option>`).join('');
+  const r='<option value="">كل المناديب</option>'+REPS.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
   $('fRep').innerHTML=r;$('lRep').innerHTML=r;
   [$('dFrom'),$('dTo'),$('lFrom'),$('lTo'),$('rFrom'),$('rTo')].forEach(e=>e.value=iso(today));
-  $('fTeam').onchange=()=>{const v=$('fTeam').value;$('fRep').innerHTML='<option value="">كل المناديب</option>'+REPS.filter(r=>!v||r.team===v).map(r=>`<option value="${r.id}">${r.name}</option>`).join('')};
+  $('fTeam').onchange=()=>{const v=$('fTeam').value;$('fRep').innerHTML='<option value="">كل المناديب</option>'+REPS.filter(r=>!v||r.team===v).map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('')};
 }
 function inRange(c,f,t){const a=new Date(f);a.setHours(0,0,0,0);const b=new Date(t);b.setHours(23,59,59,999);return c.t>=a&&c.t<=b}
 function filtered(){
@@ -1275,7 +1275,7 @@ function renderAll(){
   $('teamCards').innerHTML=TEAMS.filter(t=>(!$('fTeam').value||t.id===$('fTeam').value)&&($('fTeam').value||catOk({team:t.id}))).map(t=>{
     const ts=opAdd(stats(list.filter(c=>repOf(c.rep).team===t.id)),REPS.filter(r=>r.team===t.id).map(r=>r.id),_f,_t,_dr);
     const members=REPS.filter(r=>r.team===t.id).map(r=>r.name).join('، ');
-    return `<div class="tm"><div class="n">${t.name}</div><div class="muted">${members}</div>
+    return `<div class="tm"><div class="n">${esc(t.name)}</div><div class="muted">${members}</div>
       <div class="row"><span>إجمالي المكالمات</span><b>${num(ts.tot)}</b></div>
       <div class="row"><span>تم الرد</span><b>${num(ts.ans)} (${ts.rate}%)</b></div>
       <div class="row"><span>مدة التحدث</span><b>${fmt(ts.talk)}</b></div>
@@ -1287,10 +1287,10 @@ function renderAll(){
   TEAMS.forEach(t=>{
     const reps=REPS.filter(r=>r.team===t.id&&(!$('fTeam').value||t.id===$('fTeam').value)&&(!$('fRep').value||r.id==$('fRep').value));
     if(!reps.length)return;
-    rows+=`<tr class="team"><td colspan="15">${t.name} — التيم ليدر: ${t.leader}</td></tr>`;
+    rows+=`<tr class="team"><td colspan="15">${esc(t.name)} — التيم ليدر: ${esc(t.leader)}</td></tr>`;
     reps.sort((a,b)=>stats(list.filter(c=>c.rep===b.id)).tot-stats(list.filter(c=>c.rep===a.id)).tot).forEach(r=>{
       const x=opAdd(stats(list.filter(c=>c.rep===r.id)),[r.id],_f,_t,_dr);const pct=Math.min(100,Math.round(x.out/target*100));
-      rows+=`<tr><td class="c"><b>${r.id}</b></td><td>${r.name}${r.lead?' <span class="badge b-out">ليدر</span>':''}</td>
+      rows+=`<tr><td class="c"><b>${r.id}</b></td><td>${esc(r.name)}${r.lead?' <span class="badge b-out">ليدر</span>':''}</td>
       <td class="c">${x.tot}</td><td class="c">${x.out}</td><td class="c">${x.in}</td><td class="c">${x.ans}</td><td class="c">${x.no+x.rej}</td><td class="c">${x.miss}</td>
       <td class="c">${x.rate}%</td><td class="c">${fmt(x.talk)}</td><td class="c">${ms(x.aht)}</td><td class="c">${x.uniq.size}</td>
       <td class="c">${x.first?tm(x.first):'—'}</td><td class="c">${x.last?tm(x.last):'—'}</td>
@@ -1332,8 +1332,8 @@ function renderLog(){
   const pages=Math.max(1,Math.ceil(logList.length/PS));logPage=Math.min(logPage,pages);
   const rows=logList.slice((logPage-1)*PS,logPage*PS).map((c,i)=>{
     const r=repOf(c.rep);
-    return `<tr id="row-${esc(c.id)}"><td class="c">${(logPage-1)*PS+i+1}</td><td>${dmy(c.t)} ${c.t.toLocaleTimeString('en-GB')}</td><td>${r.name} <span class="muted" style="font-size:12px">(${r.id})</span></td><td>${teamOf(r.team).name}</td>
-    <td style="direction:ltr;text-align:right">${c.num}</td><td>${c.cust}</td>
+    return `<tr id="row-${esc(c.id)}"><td class="c">${(logPage-1)*PS+i+1}</td><td>${dmy(c.t)} ${c.t.toLocaleTimeString('en-GB')}</td><td>${esc(r.name)} <span class="muted" style="font-size:12px">(${esc(r.id)})</span></td><td>${esc(teamOf(r.team).name)}</td>
+    <td style="direction:ltr;text-align:right">${esc(c.num)}</td><td>${esc(c.cust)}</td>
     <td><span class="badge ${c.dir==='out'?'b-out':'b-in'}">${c.dir==='out'?'↗ صادرة':'↙ واردة'}</span>${c.sim?' <span class="badge b-no" title="من شريحة الموظف — اترفعت من التطبيق">📱 شريحة</span>':''}</td>
     <td><span class="badge ${stBadge(c.st)}">${c.st}</span></td><td class="c">${ms(c.ring)}</td><td class="c">${c.dur?ms(c.dur):'—'}</td>
     <td class="c">${c.rec?callActs(c.id,{ai:c.ai,tx:c.tx,sup:c.sup}):'—'}</td>
@@ -1377,7 +1377,7 @@ function renderReport(){
   let i=0,rows='';
   REPS.filter(r=>!tmv||r.team===tmv).forEach(r=>{
     const s=opAdd(stats(list.filter(c=>c.rep===r.id)),[r.id],f,t);i++;
-    rows+=`<tr><td>${i}</td><td><b>${r.id}</b></td><td class="r">${r.name}</td><td class="r">${teamOf(r.team).name}</td><td>${dash(s.tot)}</td><td>${dash(s.out)}</td><td>${dash(s.in)}</td><td>${dash(s.ans)}</td><td>${dash(s.no+s.rej)}</td><td>${dash(s.miss)}</td><td>${s.tot?s.rate+'%':'—'}</td><td>${s.talk?fmt(s.talk):'—'}</td><td>${s.aht?ms(s.aht):'—'}</td><td>${dash(s.rec)}</td></tr>`;
+    rows+=`<tr><td>${i}</td><td><b>${r.id}</b></td><td class="r">${esc(r.name)}</td><td class="r">${esc(teamOf(r.team).name)}</td><td>${dash(s.tot)}</td><td>${dash(s.out)}</td><td>${dash(s.in)}</td><td>${dash(s.ans)}</td><td>${dash(s.no+s.rej)}</td><td>${dash(s.miss)}</td><td>${s.tot?s.rate+'%':'—'}</td><td>${s.talk?fmt(s.talk):'—'}</td><td>${s.aht?ms(s.aht):'—'}</td><td>${dash(s.rec)}</td></tr>`;
   });
   const s=opAdd(stats(list),REPS.filter(r=>!tmv||r.team===tmv).map(r=>r.id),f,t);
   $('rTbl').innerHTML=`<tr><th>م</th><th>الكود</th><th class="r">المندوب</th><th class="r">الفريق</th><th>إجمالي المكالمات</th><th>صادرة</th><th>واردة</th><th>تم الرد</th><th>لم يرد / مرفوضة</th><th>فائتة</th><th>نسبة الرد</th><th>مدة التحدث</th><th>متوسط المكالمة</th><th>مكالمات مسجّلة</th></tr>${rows}
@@ -1385,9 +1385,8 @@ function renderReport(){
 }
 
 /* ============ AI ANALYSIS ============ */
-const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-/* قيمة جوه onclick="...": JS string آمن (JSON) + escape للـ HTML — esc لوحده مش كفاية جوه '...' */
-const jsq=t=>esc(JSON.stringify(String(t??'')));
+function esc(t){return String(t??'').replace(/[&<>"'`]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]))}
+function jsq(t){return String(t??'').replace(/[^A-Za-z0-9 ]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'))}   // قيمة نصية آمنة جوه onclick='...' (بتتحوّل لـ \uXXXX وبترجع لأصلها وقت التنفيذ)
 let aiPoll=null;
 function initAI(){
   $('aFrom').value=iso(new Date(today.getTime()-6*864e5));$('aTo').value=iso(today);
@@ -1472,7 +1471,7 @@ function renderAI(){
    <div class="kpi green big"><div class="l">✔ متحلّلة</div><div class="v">${rows.length}</div><div class="s">من ${all.length} مكالمة متسجّلة</div><div class="ring" style="--p:${all.length?Math.round(rows.length*100/all.length):0}"></div></div>
    <div class="kpi orange big"><div class="l">⏳ لسه متحلّلتش</div><div class="v">${all.length-rows.length}</div><div class="s">${errN?`${errN} فيها مشكلة`:'علّم عليها ودوس "حلّل المحدد"'}</div></div>`;
   $('aList').innerHTML=all.length?all.map(x=>{const a=x.analysis,c=x.call,r=repOf(c.ext),t=new Date(c.time);
-    const head=`<div class="ai-head"><input type="checkbox" class="pick" ${AI_SEL.has(c.id)?'checked':''} onchange="aiToggle(${jsq(c.id)},this.checked)" title="اختار المكالمة دي للتحليل">
+    const head=`<div class="ai-head"><input type="checkbox" class="pick" ${AI_SEL.has(c.id)?'checked':''} onchange="aiToggle('${jsq(c.id)}',this.checked)" title="اختار المكالمة دي للتحليل">
       ${a?`<div class="ai-score">${esc(a.agent_score??'—')}<small>تقييم الموظف</small></div>`:''}
       <div style="flex:1"><b>${esc(r.name)}</b> ${c.source==='sim'?'<span class="badge b-no">📱 شريحة</span> ':''}<span class="muted">${c.dir==='out'?'↗ صادرة':'↙ واردة'} · <span style="direction:ltr;display:inline-block">${esc(c.number)}</span> · ${dmy(t)} ${tm(t)} · ${ms(c.talkSec)}</span>
       ${a?`<br><span class="badge b-out">${esc(a.outcome||'')}</span> <span class="badge ${a.customer_sentiment==='متضايق'?'b-miss':a.customer_sentiment==='راضي'?'b-ans':'b-no'}">${esc(a.customer_sentiment||'')}</span>`:''}</div>
@@ -1533,7 +1532,7 @@ document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
   if(t.dataset.p==='wai')waiLoad();
   if(t.dataset.p==='set')opLoad();
 });
-loadConfig().then(()=>{fillSelects();refresh();initAI();}).catch(e=>{$('kpis').innerHTML=`<div class="kpi red"><div class="l">تعذّر تحميل الإعدادات</div><div class="s">${e.message}</div></div>`});
+loadConfig().then(()=>{fillSelects();refresh();initAI();}).catch(e=>{$('kpis').innerHTML=`<div class="kpi red"><div class="l">تعذّر تحميل الإعدادات</div><div class="s">${esc(e.message)}</div></div>`});
 // تحديث تلقائي كل دقيقة
 // (بيتخطّى التحديث لو في لوحة نص/تحليل/ملاحظة مفتوحة أو تسجيل شغال، عشان متقفلش في وشك)
 setInterval(()=>{ if(document.querySelector('.pnl')||(typeof IP!=='undefined'&&!IP.paused)||document.querySelector('.modal.show'))return; loadedRange='';refresh()},60000);
@@ -1545,13 +1544,13 @@ IP.addEventListener('ended',()=>setPlayIcon(IP_ID,false));IP.addEventListener('p
 function setPlayIcon(id,on){document.querySelectorAll('.acts .a-play').forEach(b=>{const mine=b.closest('.acts').dataset.id===id;b.textContent=mine&&on?'❚❚':'▶';b.classList.toggle('on',mine&&on);});}
 function recUrl(id){return `${API_BASE}/recording/${encodeURIComponent(id)}`}
 function callActs(id,o={}){
-  const q=esc(id);
+  const q=esc(id),jq=jsq(id);
   return `<div class="acts" data-id="${q}">
-    <button class="a-play" title="سماع" onclick="playInline(${jsq(id)})">▶</button><span class="a-time"></span>
+    <button class="a-play" title="سماع" onclick="playInline('${jq}')">▶</button><span class="a-time"></span>
     <a class="a-btn" title="تحميل التسجيل" href="${recUrl(id)}?download=1">⬇</a>
-    <button class="a-btn ${o.tx?'has':''}" title="تحويل لنص" onclick="callPanel(${jsq(id)},'text')">📝</button>
-    ${o.noAi?'':`<button class="a-btn ${o.ai?'has':''}" title="تحليل المكالمة" onclick="callPanel(${jsq(id)},'ai')">🤖</button>`}
-    <button class="a-btn ${o.sup?'has':''}" title="ملاحظة المدير" onclick="callPanel(${jsq(id)},'note')">💬</button></div>`;
+    <button class="a-btn ${o.tx?'has':''}" title="تحويل لنص" onclick="callPanel('${jq}','text')">📝</button>
+    ${o.noAi?'':`<button class="a-btn ${o.ai?'has':''}" title="تحليل المكالمة" onclick="callPanel('${jq}','ai')">🤖</button>`}
+    <button class="a-btn ${o.sup?'has':''}" title="ملاحظة المدير" onclick="callPanel('${jq}','note')">💬</button></div>`;
 }
 /* ---------- سرعة التشغيل + شريط التشغيل ---------- */
 const SPEEDS=[1,1.25,1.5,1.75,2]; let PB_RATE=1; try{PB_RATE=+localStorage.getItem('nq_rate')||1}catch(e){}
@@ -1605,22 +1604,22 @@ async function callPanel(id,kind){
   p.dataset.kind=kind; p.innerHTML='<div class="muted">جاري التحميل…</div>';
   let d={transcript:[],analysis:null,supNote:''};
   try{ d=await (await fetch(`${API_BASE}/call/${encodeURIComponent(id)}`,{cache:'no-store'})).json(); }catch(e){}
-  const x=`<button class="pnl-x" onclick="closePanel(${jsq(id)})">✕</button>`;
+  const x=`<button class="pnl-x" onclick="closePanel('${jsq(id)}')">✕</button>`;
   if(kind==='note'){
     p.innerHTML=`${x}<b>💬 ملاحظة المدير</b>
       <textarea class="pnl-ta" id="sn-${esc(id)}" rows="3" placeholder="اكتب أو دوس 🎙 واتكلم…">${esc(d.supNote||'')}</textarea>
-      <div class="pnl-btns"><button class="btn o" id="snm-${esc(id)}" onclick="supDictate(${jsq(id)})">🎙 سجّل بصوتك</button>
-      <button class="btn" onclick="supSave(${jsq(id)})">💾 حفظ</button><span class="muted" id="sns-${esc(id)}"></span></div>`;
+      <div class="pnl-btns"><button class="btn o" id="snm-${esc(id)}" onclick="supDictate('${jsq(id)}')">🎙 سجّل بصوتك</button>
+      <button class="btn" onclick="supSave('${jsq(id)}')">💾 حفظ</button><span class="muted" id="sns-${esc(id)}"></span></div>`;
     return;
   }
   if(kind==='text'){
     if(d.transcript&&d.transcript.length){p.innerHTML=`${x}<b>📝 نص المكالمة</b><div class="tr" style="margin-top:8px">${d.transcript.map(l=>`<div class="tl" data-t="${l.start??''}" title="${l.start!=null?'اسمع من هنا':''}"><span>${l.start!=null?ms(Math.floor(l.start)):"•"}</span> ${esc(l.text)}</div>`).join('')}</div>
-      <div class="pnl-btns"><button class="btn o" onclick="callJob(${jsq(id)},'ai')">🤖 حلّل المكالمة</button></div>`;return}
-    p.innerHTML=`${x}<b>📝 نص المكالمة</b><div class="pnl-btns"><span class="muted">لسه متحوّلتش لنص.</span><button class="btn" onclick="callJob(${jsq(id)},'transcript')">⚡ حوّل لنص دلوقتي</button></div>`;
+      <div class="pnl-btns"><button class="btn o" onclick="callJob('${jsq(id)}','ai')">🤖 حلّل المكالمة</button></div>`;return}
+    p.innerHTML=`${x}<b>📝 نص المكالمة</b><div class="pnl-btns"><span class="muted">لسه متحوّلتش لنص.</span><button class="btn" onclick="callJob('${jsq(id)}','transcript')">⚡ حوّل لنص دلوقتي</button></div>`;
     return;
   }
   if(d.analysis){p.innerHTML=x+aiBlock(d.analysis,d.transcript);return}
-  p.innerHTML=`${x}<b>🤖 تحليل المكالمة</b><div class="pnl-btns"><span class="muted">المكالمة دي لسه متحلّلتش.</span><button class="btn" onclick="callJob(${jsq(id)},'ai')">⚡ حلّلها دلوقتي</button></div>`;
+  p.innerHTML=`${x}<b>🤖 تحليل المكالمة</b><div class="pnl-btns"><span class="muted">المكالمة دي لسه متحلّلتش.</span><button class="btn" onclick="callJob('${jsq(id)}','ai')">⚡ حلّلها دلوقتي</button></div>`;
 }
 function aiBlock(a,tr){
   const chk=(a.checklist||[]).map(k=>`<li class="${k.done?'ok':'no'}">${k.done?'✔':'✖'} ${esc(k.item)}</li>`).join('');
@@ -1790,17 +1789,17 @@ function renderAppt(){
   const head=`<tr><th>المندوب</th><th>العميل</th><th>رقم العميل</th><th>الموعد المقترح</th><th>النوع</th><th>من كلام المندوب</th><th class="c">${AP_S==='pending'?'الإجراء':AP_S==='confirmed'?'الـ CRM':''}</th></tr>`;
   if(!L.length){$('apTbl').innerHTML=head+`<tr><td colspan="7" class="c muted" style="padding:30px">${AP_S==='pending'?'مفيش طلبات مستنية — أول ما مندوب يكتب ملاحظة فيها ميعاد هتظهر هنا':'مفيش'}</td></tr>`;return}
   $('apTbl').innerHTML=head+L.map(it=>{
-    const id=esc(it.id);
+    const id=jsq(it.id);
     const when=AP_S==='pending'
       ?`<div class="ap-when"><input type="date" id="apd-${id}" value="${esc(it.date||'')}"><input type="time" id="apt-${id}" value="${esc(it.time||'')}">
          <select id="apu-${id}" title="المدة">${[30,45,60,90,120].map(m=>`<option value="${m}" ${m===(+it.duration||AP_DUR)?'selected':''}>${m} د</option>`).join('')}</select></div>
          <input class="ap-in" style="margin-top:5px;width:100%" id="apl-${id}" value="${esc(it.location||it.details||'')}" placeholder="المكان أو لينك الاجتماع">
          <div class="muted" style="font-size:12px;margin-top:3px">${apWhen(it)}</div>
-         ${AP.crm?`<button class="btn o sm" style="margin-top:5px" onclick="apAvail(${jsq(it.id)})">🕑 المواعيد المتاحة في الـ CRM</button><div class="ap-av" id="apv-${id}"></div>`:''}`
+         ${AP.crm?`<button class="btn o sm" style="margin-top:5px" onclick="apAvail('${id}')">🕑 المواعيد المتاحة في الـ CRM</button><div class="ap-av" id="apv-${id}"></div>`:''}`
       :`<b>${apWhen(it)}</b>${it.duration?` <span class="muted">(${esc(it.duration)} دقيقة)</span>`:''}`;
     const act=AP_S==='pending'
-      ?`<div style="display:flex;gap:6px;justify-content:center"><button class="btn" onclick="apConfirm(${jsq(it.id)})">✔ تأكيد</button><button class="btn o" onclick="apReject(${jsq(it.id)})">✖</button></div>`
-      :AP_S==='confirmed'?apCrm(it):`<button class="btn o" onclick="apReopen(${jsq(it.id)})">↩ رجّعه</button>`;
+      ?`<div style="display:flex;gap:6px;justify-content:center"><button class="btn" onclick="apConfirm('${id}')">✔ تأكيد</button><button class="btn o" onclick="apReject('${id}')">✖</button></div>`
+      :AP_S==='confirmed'?apCrm(it):`<button class="btn o" onclick="apReopen('${id}')">↩ رجّعه</button>`;
     return `<tr><td><b>${esc(it.repName||it.ext)}</b><br><span class="muted">تحويلة ${esc(it.ext)}</span></td>
       <td>${AP_S==='pending'?`<input class="ap-in" id="apc-${id}" value="${esc(it.customer||'')}" placeholder="اسم العميل">${apClient(it)}`
         :esc(it.customer||'—')+(AP_S==='confirmed'&&!(it.crm||{}).ok?apClient(it):(it.clientName?`<div class="muted" style="font-size:12px">CRM: ${esc(it.clientName)} #${esc(it.clientId)}</div>`:''))}</td>
@@ -1810,10 +1809,10 @@ function renderAppt(){
       <td class="c">${act}</td></tr>`;}).join('');
 }
 function apClient(it){
-  const id=esc(it.id), has=String(it.clientId||'').trim();
+  const id=jsq(it.id), has=String(it.clientId||'').trim();
   return `<div class="ap-cli" id="apk-${id}" data-name="${esc(it.clientName||'')}" data-pot="${it.isPotential?1:''}">
     <input class="ap-in" style="width:96px" id="api-${id}" type="number" min="1" value="${esc(has)}" placeholder="Client ID" title="رقم العميل في الـ CRM" oninput="this.parentNode.dataset.name='';this.parentNode.dataset.pot=''">
-    ${AP.crm?`<button class="btn o sm" onclick="cusOpen(${jsq(it.id)})" title="دوّر على العميل في الـ CRM">🔎</button>`:''}
+    ${AP.crm?`<button class="btn o sm" onclick="cusOpen('${id}')" title="دوّر على العميل في الـ CRM">🔎</button>`:''}
     <div class="ap-cn">${has&&it.clientName?`${it.clientAuto?'🤖 ':''}<b>${esc(it.clientName)}</b>${it.isPotential?' <span class="badge b-in">محتمل</span>':''}`
       :has?'':AP.crm?'<span style="color:var(--orange)">العميل مش لاقيه بالرقم — دوس 🔎</span>':''}</div></div>`;
 }
@@ -1844,7 +1843,7 @@ async function apAvail(id){
   try{const r=await fetch(`${API_BASE}/crm/availability/${id}?${q}`,{cache:'no-store'});const j=await r.json();if(!r.ok)throw new Error(j.detail||r.status);
     const wh=(j.workingHours||[]).filter(w=>w.from).map(w=>`${w.from} → ${w.to}`).join('، ');
     box.innerHTML=(j.isAvailable?`<div style="color:var(--green)">✔ ${esc(j.timeFrom)} فاضي للمندوب (${j.duration} د)</div>`:j.isAvailable===false?`<div style="color:var(--orange)">⚠️ ${esc(j.timeFrom)} مش فاضي</div>`:'')
-      +(j.slots.length?`<div class="muted" style="font-size:12px;margin:3px 0">فترات فاضية يوم ${esc(j.date)}:</div><div class="alts">${j.slots.map(a=>`<button class="btn o sm" dir="ltr" onclick="apUseSlot(${jsq(it.id)},${jsq(a.timeFrom)},${jsq(a.timeTo||'')})">${esc(a.timeFrom)}${a.timeTo?' → '+esc(a.timeTo):''}</button>`).join('')}</div>`:'<div class="muted" style="font-size:12px">مفيش فترات فاضية راجعة</div>')
+      +(j.slots.length?`<div class="muted" style="font-size:12px;margin:3px 0">فترات فاضية يوم ${esc(j.date)}:</div><div class="alts">${j.slots.map(a=>`<button class="btn o sm" dir="ltr" onclick="apUseSlot('${id}','${jsq(a.timeFrom)}','${jsq(a.timeTo||'')}')">${esc(a.timeFrom)}${a.timeTo?' → '+esc(a.timeTo):''}</button>`).join('')}</div>`:'<div class="muted" style="font-size:12px">مفيش فترات فاضية راجعة</div>')
       +((j.busy||[]).length?`<div class="muted" style="font-size:12px;margin-top:3px">مشغول: <span dir="ltr">${j.busy.map(b=>`${esc(b.from)}–${esc(b.to)}`).join(' , ')}</span></div>`:'')
       +(wh?`<div class="muted" style="font-size:12px">ساعات العمل: <span dir="ltr">${esc(wh)}</span></div>`:'');
   }catch(e){box.innerHTML=`<div class="crm-err">✖ ${esc(e.message)}</div>`}
@@ -1862,12 +1861,12 @@ function apCrmMsg(m){
     return esc(j.message||j.title||j.detail||m);}catch(e){return esc(m||'')}
 }
 function apCrm(it){
-  const c=it.crm||{}, id=esc(it.id);
-  const btns=`<div style="display:flex;gap:6px;justify-content:center;margin-top:6px"><button class="btn o" id="apr-${id}" onclick="apRetry(${jsq(it.id)})">⟳ ابعت تاني</button><button class="btn o" onclick="apPreview(${jsq(it.id)})" title="شوف اللي بيتبعت">👁</button></div>`;
+  const c=it.crm||{}, id=jsq(it.id);
+  const btns=`<div style="display:flex;gap:6px;justify-content:center;margin-top:6px"><button class="btn o" id="apr-${id}" onclick="apRetry('${id}')">⟳ ابعت تاني</button><button class="btn o" onclick="apPreview('${id}')" title="شوف اللي بيتبعت">👁</button></div>`;
   if(c.ok) return `<span style="color:var(--green)">✔ اتسجّل في الـ CRM</span>${c.crmId?`<br><small class="muted">رقم ${esc(c.crmId)}</small>`:''}`;
   if(c.pending) return `<span class="muted">⏳ اتأكد — الربط مع الـ CRM لسه</span>${btns}`;
   if(c.code===409||(c.alternatives||[]).length) return `<span style="color:var(--orange)">⚠️ الميعاد ده مش متاح في الـ CRM</span>
-    ${(c.alternatives||[]).length?`<div class="muted" style="font-size:12px;margin:4px 0">اختار فترة متاحة نفس اليوم:</div><div class="alts">${c.alternatives.slice().sort((x,y)=>x.timeFrom.localeCompare(y.timeFrom)).map(a=>`<button class="btn o" dir="ltr" onclick="apRetry(${jsq(it.id)},${jsq(a.timeFrom)},${jsq(a.timeTo||'')})">${esc(a.timeFrom)}${a.timeTo?' → '+esc(a.timeTo):''}</button>`).join('')}</div>`
+    ${(c.alternatives||[]).length?`<div class="muted" style="font-size:12px;margin:4px 0">اختار فترة متاحة نفس اليوم:</div><div class="alts">${c.alternatives.slice().sort((x,y)=>x.timeFrom.localeCompare(y.timeFrom)).map(a=>`<button class="btn o" dir="ltr" onclick="apRetry('${id}','${jsq(a.timeFrom)}','${jsq(a.timeTo||'')}')">${esc(a.timeFrom)}${a.timeTo?' → '+esc(a.timeTo):''}</button>`).join('')}</div>`
       :`<div class="crm-err">${esc(c.text||'')}</div>`}${btns}`;
   return `<span style="color:var(--red)">✖ الـ CRM رفض ${c.code||''}</span><div class="crm-err">${apCrmMsg(c.msg)}</div>${c.at?`<small class="muted">آخر محاولة ${new Date(c.at).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})}</small>`:''}${btns}`;
 }
@@ -1991,11 +1990,11 @@ function tmRender(){ setTimeout(tmRenderMgrs,0);
   const cats=TM.categories||[], sup=id=>(TM.managers||[]).filter(m=>(m.teams||[]).includes(id));
   $('tmTeams').innerHTML=TM.teams.map(t=>`<tr data-id="${esc(t.id)}"><td><input class="tm-n" value="${esc(t.name)}" placeholder="مثلًا فريق الرياض" oninput="tmSync()"></td>
     <td><select class="tm-c" onchange="tmSync()"><option value="">— من غير —</option>${cats.map(c=>`<option value="${esc(c.id)}" ${c.id===t.category?'selected':''}>${esc(c.name)}${c.report?'':' (مش محسوبة)'}</option>`).join('')}</select></td>
-    <td><div class="tm-exts">${exts(t.id).map(r=>`<span class="tm-ext"><b>${esc(r.ext)}</b> ${esc(r.name||'')}<button class="tm-x" title="شيلها من الفريق" onclick="tmMove(${jsq(r.ext)},'')">✕</button></span>`).join('')}
-      <select class="tm-add" onchange="if(this.value)tmMove(this.value,${jsq(t.id)})"><option value="">＋ ضيف موظف</option>
+    <td><div class="tm-exts">${exts(t.id).map(r=>`<span class="tm-ext"><b>${esc(r.ext)}</b> ${esc(r.name||'')}<button class="tm-x" title="شيلها من الفريق" onclick="tmMove('${jsq(r.ext)}','')">✕</button></span>`).join('')}
+      <select class="tm-add" onchange="if(this.value)tmMove(this.value,'${jsq(t.id)}')"><option value="">＋ ضيف موظف</option>
         ${TM.reps.filter(r=>r.team!==t.id).sort((a,b)=>+a.ext-+b.ext).map(r=>{const o=TM.teams.find(x=>x.id===r.team);return `<option value="${esc(r.ext)}">${esc(r.ext)} ${esc(r.name||'')}${o?' (من '+esc(o.name)+')':''}</option>`}).join('')}</select></div></td>
     <td>${sup(t.id).map(m=>`<span class="tm-ext">🧑‍💼 ${esc(m.name||m.user)}</span>`).join(' ')||'<span class="muted" style="font-size:12px">مفيش — حدّده من المشرفين تحت</span>'}</td>
-    <td><button class="x" title="امسح الفريق" onclick="tmDel(${jsq(t.id)})">✕</button></td></tr>`).join('')
+    <td><button class="x" title="امسح الفريق" onclick="tmDel('${jsq(t.id)}')">✕</button></td></tr>`).join('')
     ||'<tr><td colspan="5" class="muted">مفيش فرق — دوس ＋ فريق جديد</td></tr>';
   catRender();
 
@@ -2142,7 +2141,7 @@ function cfSide(cls,title,name,ext,label,when,calls,last,lastContact){
          <div class="sum">${esc(a.summary||'')}</div>${a.no_buy_reason?`<div class="k">سبب عدم الشراء: ${esc(typeof a.no_buy_reason==='object'?(a.no_buy_reason.type||''):a.no_buy_reason)}</div>`:''}`
       :n&&(n.summary||n.outcome)?`<div class="sum">📝 ${esc(n.outcome||'')}${n.summary?' — '+esc(n.summary):''}</div>`
       :`<div class="k">${last&&last.hasRecording?'المكالمة متسجّلة ولسه متحلّلتش':'مفيش تحليل للمكالمة'}</div>`}
-    ${last&&last.hasRecording?`<button class="btn o sm" style="align-self:flex-start" onclick="cfPlay(${jsq(last.id)},this)">▶ اسمع آخر مكالمة</button>`:''}</div>`;
+    ${last&&last.hasRecording?`<button class="btn o sm" style="align-self:flex-start" onclick="cfPlay('${jsq(last.id)}',this)">▶ اسمع آخر مكالمة</button>`:''}</div>`;
 }
 function cfPlay(id,b){const a=new Audio(API_BASE+'/recording/'+encodeURIComponent(id));a.play().catch(e=>alert(e.message));b.disabled=true;b.textContent='🔊 شغال…';a.onended=()=>{b.disabled=false;b.textContent='▶ اسمع آخر مكالمة'};}
 function renderCf(){
@@ -2152,7 +2151,7 @@ function renderCf(){
     <div class="cf-h"><h3 style="margin:0">${esc(x.customer||'عميل من غير اسم')}</h3><div class="num">${esc(x.number)}</div>
       <div class="cf-reason">💬 <b>سبب الإصرار:</b> ${esc(x.reason)}${x.attempts>1?` <span class="cf-tag">طلب ${x.attempts} مرات</span>`:''}</div>
       <div class="muted" style="font-size:12px">تاريخ الطلب: ${esc(cfWhen(x.requestedAt))}</div>
-      ${x.status==='pending'?`<div class="cf-act"><button class="btn" onclick="cfDecide(${jsq(x.id)},true)">✔ انقله لـ ${esc(x.newName||x.newExt)}</button><button class="btn o" onclick="cfDecide(${jsq(x.id)},false)">↩ يفضل مع ${esc(x.firstName||x.firstExt)}</button></div>`
+      ${x.status==='pending'?`<div class="cf-act"><button class="btn" onclick="cfDecide('${jsq(x.id)}',true)">✔ انقله لـ ${esc(x.newName||x.newExt)}</button><button class="btn o" onclick="cfDecide('${jsq(x.id)}',false)">↩ يفضل مع ${esc(x.firstName||x.firstExt)}</button></div>`
         :`<div class="cf-tag" style="align-self:flex-start">${x.status==='approved'?'✔ اتنقل لـ '+esc(x.newName||x.newExt):'↩ فضل مع '+esc(x.firstName||x.firstExt)} · ${esc(cfWhen(x.decidedAt))}</div>`}
     </div>
     ${cfSide('first','المندوب الأول',x.firstName,x.firstExt,x.ownerBy==='first'?'أول اتصال':'صاحب العميل من',x.firstCall,x.firstCalls,x.firstLast,x.lastContact)}
@@ -2254,9 +2253,9 @@ function renderLive(){
   $('lvSum').textContent=`${n.talk} في مكالمة · ${n.ring} بيرن · ${n.idle} متاح · ${n.off} قافل`;
   if(!LV.length){el.innerHTML='<div class="muted">مفيش موظفين</div>';return}
   el.innerHTML=LV.map(r=>{const st={talk:(r.dir==='spy'?'🎧 بيسمع ':'📞 في مكالمة ')+secTxt(r.sec+add),ring:'🔔 بيرن',idle:'متاح',off:'التليفون مقفول'}[r.state];
-    return `<div class="lv ${r.state}"><b>${esc(r.name)} <span class="muted" style="font-weight:400">(${r.ext})</span></b>
+    return `<div class="lv ${r.state}"><b>${esc(r.name)} <span class="muted" style="font-weight:400">(${esc(r.ext)})</span></b>
       <span class="st"><i></i>${st}${r.number&&r.dir!=='spy'?` · <span class="ltr">${esc(r.number)}</span> ${r.dir==='out'?'↗':'↙'}`:''}</span>
-      ${r.state==='talk'&&r.dir!=='spy'?`<div class="sb"><button title="اسمع من غير ما حد يحس" onclick="spy(${jsq(r.ext)},1)">🎧</button><button title="وشوش للموظف — العميل مش هيسمعك" onclick="spy(${jsq(r.ext)},2)">🗣️</button><button title="ادخل المكالمة — الاتنين هيسمعوك" onclick="spy(${jsq(r.ext)},3)">📢</button></div>`:''}</div>`}).join('');
+      ${r.state==='talk'&&r.dir!=='spy'?`<div class="sb"><button title="اسمع من غير ما حد يحس" onclick="spy('${jsq(r.ext)}',1)">🎧</button><button title="وشوش للموظف — العميل مش هيسمعك" onclick="spy('${jsq(r.ext)}',2)">🗣️</button><button title="ادخل المكالمة — الاتنين هيسمعوك" onclick="spy('${jsq(r.ext)}',3)">📢</button></div>`:''}</div>`}).join('');
 }
 setInterval(()=>{if(document.visibilityState!=='visible')return; if($('p-dash').classList.contains('active')||!$('tvView').hidden)loadLive(); else renderLive();},5000);
 setInterval(()=>{if(LV.some(r=>r.state==='talk'))renderLive()},1000);
@@ -2268,7 +2267,7 @@ function spy(ext,mode){
     <p>افتح <b>NQ Phone</b> على اللاب (بنفس المتصفح) وهيتصل لوحده، أو اتصل من تليفون تحويلتك بالكود ده:</p>
     <div style="font-size:30px;font-weight:800;text-align:center;letter-spacing:2px" class="ltr">${code}</div>
     <p class="muted" style="font-size:13px">قائد الفريق بيقدر يسمع فريقه بس، والمدير (تحويلاته في ⚙️ الإعدادات ← التشغيل) بيسمع الكل.</p>
-    <div style="display:flex;gap:8px"><a class="btn" href="/phone/" target="nqphone">📞 افتح NQ Phone</a><button class="btn o" onclick="navigator.clipboard&&navigator.clipboard.writeText(${jsq(code)});this.textContent='✔ اتنسخ'">نسخ الكود</button></div>`;
+    <div style="display:flex;gap:8px"><a class="btn" href="/phone/" target="nqphone">📞 افتح NQ Phone</a><button class="btn o" onclick="navigator.clipboard&&navigator.clipboard.writeText('${jsq(code)}');this.textContent='✔ اتنسخ'">نسخ الكود</button></div>`;
     $('spyModal').classList.add('show');};
   if(!NQBC){show();return}
   let ok=false; const id=Math.random().toString(36).slice(2);
@@ -2279,7 +2278,7 @@ function spy(ext,mode){
 function toast(t){let d=$('nqToast');if(!d){d=document.createElement('div');d.id='nqToast';d.style.cssText='position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0f182b;color:#fff;padding:10px 18px;border-radius:12px;z-index:300;font-size:14px';document.body.appendChild(d)}d.textContent=t;d.style.display='';clearTimeout(d._t);d._t=setTimeout(()=>d.style.display='none',3000)}
 
 /* ===================== الفائتة والمتابعات والعملاء الجدد ===================== */
-function cbDoneBtn(kind,key){return ROLE==='rep'||!key?'<td></td>':`<td><button class="btn o sm" title="خلصت — اقفلها" onclick="cbDone(${jsq(kind)},${jsq(key)},this)">✓ خلصت</button></td>`}
+function cbDoneBtn(kind,key){return ROLE==='rep'||!key?'<td></td>':`<td><button class="btn o sm" title="خلصت — اقفلها" onclick="cbDone('${jsq(kind)}','${jsq(key)}',this)">✓ خلصت</button></td>`}
 async function cbDone(kind,key,btn){btn.disabled=true;
   try{const r=await fetch(API_BASE+'/inbox/done',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,key})});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).detail||r.status);
     btn.closest('tr').remove(); loadCb();}catch(e){btn.disabled=false;alert('✖ '+e.message)}}
@@ -2289,10 +2288,10 @@ async function loadCb(){
     $('cbCount').textContent=(cb.length+fu.length)||''; $('cbN1').textContent=cb.length||''; $('cbN2').textContent=fu.length||''; $('cbN3').textContent=ld.length||'';
     $('cbList').innerHTML=cb.length?`<table class="cb-t"><tr><th>العميل</th><th>اتصل</th><th>أول مرة</th><th>مستني من</th><th>عند مين</th><th>حاولوا يكلموه</th><th></th></tr>${cb.map(c=>`<tr class="${c.waitMin>60?'late':''}">
       <td><b>${esc(c.customer||'')}</b> <span class="ltr">${esc(c.number)}</span></td><td>${c.missed} مرة</td><td>${new Date(c.first).toLocaleString('ar-EG',{weekday:'short',hour:'2-digit',minute:'2-digit'})}</td>
-      <td class="${c.waitMin>60?'wait-bad':c.waitMin>15?'wait-mid':''}">${waitTxt(c.waitMin)}</td><td>${esc(c.name)} <span class="muted">(${c.ext})${c.owner?' · صاحب العميل':''}</span></td>
+      <td class="${c.waitMin>60?'wait-bad':c.waitMin>15?'wait-mid':''}">${waitTxt(c.waitMin)}</td><td>${esc(c.name)} <span class="muted">(${esc(c.ext)})${c.owner?' · صاحب العميل':''}</span></td>
       <td>${c.tries?`${c.tries} مرة — آخر مرة ${agoTxt(c.lastTry)} ومردش`:'<span class="wait-bad">ولا مرة</span>'}</td>${cbDoneBtn('cb',c.digits)}</tr>`).join('')}</table>`:'<div class="muted">👏 مفيش عميل مستني رد</div>';
     $('fuList').innerHTML=fu.length?`<table class="cb-t"><tr><th>العميل</th><th>ميعاد المتابعة</th><th>الموظف</th><th>الملخص</th><th></th></tr>${fu.map(f=>`<tr class="${f.late>0?'late':''}">
-      <td><b>${esc(f.customer||'')}</b> <span class="ltr">${esc(f.number)}</span></td><td class="${f.late>0?'wait-bad':''}">${f.due}${f.late>0?` (متأخر ${f.late} يوم)`:' (النهارده)'}</td><td>${esc(f.name)} <span class="muted">(${f.ext})</span></td><td style="font-size:13px">${esc(f.summary)}</td>${cbDoneBtn('fu',f.key)}</tr>`).join('')}</table>`:'<div class="muted">مفيش متابعات متأخرة</div>';
+      <td><b>${esc(f.customer||'')}</b> <span class="ltr">${esc(f.number)}</span></td><td class="${f.late>0?'wait-bad':''}">${f.due}${f.late>0?` (متأخر ${f.late} يوم)`:' (النهارده)'}</td><td>${esc(f.name)} <span class="muted">(${esc(f.ext)})</span></td><td style="font-size:13px">${esc(f.summary)}</td>${cbDoneBtn('fu',f.key)}</tr>`).join('')}</table>`:'<div class="muted">مفيش متابعات متأخرة</div>';
     $('ldList').innerHTML=ld.length?`<table class="cb-t"><tr><th>العميل</th><th>دخل</th><th>عند مين</th><th>اتكلّم؟</th><th></th></tr>${ld.map(x=>`<tr class="${!x.called&&x.ageMin>30?'late':''}">
       <td><b>${esc(x.name)}</b> <span class="ltr">${esc(x.phone)}</span></td><td>${agoTxt(x.at)}</td><td>${x.ext?esc(x.repName||x.ext):'<span class="wait-mid">مش متوزّع</span>'}</td><td>${x.called?'✅':'<span class="wait-bad">لسه</span>'}</td>${cbDoneBtn('ld',String(x.phone||'').replace(/\D/g,''))}</tr>`).join('')}</table>`:'<div class="muted">مفيش عملاء جدد — أو الربط مع الـ CRM مش متظبط</div>';
   }catch(e){$('cbList').innerHTML=`<div class="ai-err">✖ ${esc(e.message)}</div>`}
@@ -2358,7 +2357,7 @@ async function calOpen(){
   calRender(); $('calMsg').textContent=''; $('calModal').classList.add('show');
 }
 function calCountries(){const cn=CAL.countryNames;
-  $('calCountries').innerHTML='<b style="font-size:13px">الدول:</b> '+Object.entries(cn).map(([k,v])=>`<label><input type="checkbox" class="cal-c" value="${k}" ${CAL.countries.includes(k)?'checked':''}> ${v}</label>${CAL.countries.includes(k)?`<button class="btn o sm" style="padding:2px 8px;margin-left:8px" onclick="calLoad(${jsq(k)})">⬇️ حمّل أجازات ${v.split(' ').pop()}</button>`:''}`).join('');
+  $('calCountries').innerHTML='<b style="font-size:13px">الدول:</b> '+Object.entries(cn).map(([k,v])=>`<label><input type="checkbox" class="cal-c" value="${k}" ${CAL.countries.includes(k)?'checked':''}> ${v}</label>${CAL.countries.includes(k)?`<button class="btn o sm" style="padding:2px 8px;margin-left:8px" onclick="calLoad('${jsq(k)}')">⬇️ حمّل أجازات ${v.split(' ').pop()}</button>`:''}`).join('');
   const yrs=[...new Set(CAL.holidays.map(h=>h.from.slice(0,4)))].sort();
   const cur=$('calFilt').value; $('calFilt').innerHTML=`<option value="">كل الأجازات</option>`+yrs.map(y=>`<option value="y${y}">${y}</option>`).join('')+CAL.countries.map(k=>`<option value="c${k}">${cn[k]}</option>`).join('')+'<option value="c*">كل الشركة</option>'; $('calFilt').value=cur;}
 function calRead(){ // نقرا الجدول (الصفوف المعروضة بس بتتعدّل)
@@ -2504,7 +2503,7 @@ function renderTg(){
   const tot=TG.length, dn=TG.filter(x=>x.done).length;
   $('tgSum').textContent=tot?`${dn} من ${tot} اتكلّموا (${Math.round(dn*100/tot)}%)`:'';
   $('tgReps').innerHTML=Object.values(by).sort((a,b)=>a.d/a.n-b.d/b.n).map(r=>{const p=Math.round(r.d*100/r.n);
-    return `<div class="tg-rep ${f===r.ext?'sel':''}" onclick="$('tgRep').value=$('tgRep').value===${jsq(r.ext)}?'':${jsq(r.ext)};renderTg()"><b>${esc(r.name)}</b> <span class="muted">${r.d}/${r.n}</span><div class="tg-bar"><b style="width:${p}%;background:${p<50?'var(--red)':p<80?'var(--orange)':'var(--green)'}"></b></div></div>`}).join('');
+    return `<div class="tg-rep ${f===r.ext?'sel':''}" onclick="$('tgRep').value=$('tgRep').value==='${jsq(r.ext)}'?'':'${jsq(r.ext)}';renderTg()"><b>${esc(r.name)}</b> <span class="muted">${r.d}/${r.n}</span><div class="tg-bar"><b style="width:${p}%;background:${p<50?'var(--red)':p<80?'var(--orange)':'var(--green)'}"></b></div></div>`}).join('');
   const L=TG.filter(x=>!f||x.ext===f);
   $('tgList').innerHTML=L.length?`<table class="cb-t"><tr><th style="width:28px"><input type="checkbox" onchange="document.querySelectorAll('.tgc').forEach(c=>c.checked=this.checked);tgSel()"></th><th>العميل</th><th>الموظف</th><th>اليوم</th><th>الحالة</th><th>ملاحظة</th></tr>${L.map(x=>`<tr class="${x.done?'tg-done':''}">
     <td><input type="checkbox" class="tgc" value="${x.id}" onchange="tgSel()"></td><td><b>${esc(x.customer)}</b> <span class="ltr muted">${esc(x.number)}</span></td><td>${esc(x.name)}</td><td>${x.date}</td>
@@ -2586,7 +2585,7 @@ async function waiLoad(){
     $('waiOff').hidden=!!j.ready; $('waiBox').style.display=j.ready?'':'none';
     if(!j.ready){$('waiOff').innerHTML='<h3 style="margin-top:0">💬 واتساب الشركة لسه مش متربط</h3><p>محتاج حساب <b>WhatsApp Business API</b> من Meta. بعد ما تجهّزه، على السيرفر: <code>sudo nq-setkey whatsapp</code> — وبعدها كل محادثات المناديب مع العملاء هتبقى هنا ومتسجلة، ومحدش يقدر يمسحها.</p>';return}
     WAI_ITEMS=j.items||[]; const n=WAI_ITEMS.reduce((a,x)=>a+(x.adminUnread||0),0); $('waiCount').textContent=n||'';
-    $('waiList').innerHTML=WAI_ITEMS.length?WAI_ITEMS.map(x=>`<div class="wai-it ${x.phone===WAI_CUR?'sel':''}" onclick="waiOpen(${jsq(x.phone)})"><b><span>${esc(x.name||x.local)}</span><span class="muted" style="font-weight:400;font-size:11.5px">${x.lastAt?new Date(x.lastAt).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</span></b>
+    $('waiList').innerHTML=WAI_ITEMS.length?WAI_ITEMS.map(x=>`<div class="wai-it ${x.phone===WAI_CUR?'sel':''}" onclick="waiOpen('${jsq(x.phone)}')"><b><span>${esc(x.name||x.local)}</span><span class="muted" style="font-weight:400;font-size:11.5px">${x.lastAt?new Date(x.lastAt).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</span></b>
       <small>${esc(x.lastText||'')}</small><span class="rp">${x.ext?'👤 '+esc(x.rep):'⚠️ من غير مندوب'}${x.name?' · <span class="ltr">'+esc(x.local)+'</span>':''}</span> ${x.adminUnread?`<span class="wai-u">${x.adminUnread}</span>`:''}</div>`).join(''):'<div class="muted">مفيش محادثات</div>';
   }catch(e){$('waiList').innerHTML=`<div class="ai-err">✖ ${esc(e.message)}</div>`}
 }
@@ -2626,7 +2625,7 @@ async function waiTplBox(phone){
   const box=$('waiTpl'), T=await waiTemplates(); box.hidden=false;
   if(!T.length){box.innerHTML='<div class="muted" style="font-size:13px">⏳ مفيش قوالب معتمدة لسه — اعملها في WhatsApp Manager ← Message templates (بتاخد من دقايق لـ 24 ساعة).</div>';return}
   box.innerHTML=`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><select id="waiTplSel" class="ap-in" style="flex:1;min-width:160px" onchange="waiTplParams()">${T.map((t,i)=>`<option value="${i}">${esc(t.name)} (${esc(t.lang)})</option>`).join('')}</select>
-    <button class="btn" onclick="waiTplSend(${phone?`${jsq(phone)}`:'null'})">📋 ابعت القالب</button></div><div id="waiTplPrev" class="muted" style="font-size:13px;white-space:pre-wrap"></div><div id="waiTplPs" style="display:flex;gap:6px;flex-wrap:wrap"></div>`;
+    <button class="btn" onclick="waiTplSend(${phone?`'${jsq(phone)}'`:'null'})">📋 ابعت القالب</button></div><div id="waiTplPrev" class="muted" style="font-size:13px;white-space:pre-wrap"></div><div id="waiTplPs" style="display:flex;gap:6px;flex-wrap:wrap"></div>`;
   waiTplParams();
 }
 function waiTplParams(){ const t=WAI_TPLS[+$('waiTplSel').value]; $('waiTplPrev').textContent=t.body;
@@ -2727,7 +2726,7 @@ function trTodo(x,i,done,ev){const wk=x.week||i+1;return `<ul class="tr-todo">${
 const trBox=(t,html)=>`<div class="tr-box"><h5>${t}</h5>${html}</div>`;
 function trPlan(id,title,tags,sum,inner,open){
   return `<details class="tr-plan" id="${id}"${open?' open':''}><summary><b>${title}</b>${tags.filter(Boolean).map(t=>`<span class="tr-tag">${esc(t)}</span>`).join('')}
-    <button class="btn" style="padding:3px 10px;font-size:12px" onclick="event.preventDefault();trPrint(${jsq(id)})">🖨️</button></summary>
+    <button class="btn" style="padding:3px 10px;font-size:12px" onclick="event.preventDefault();trPrint('${jsq(id)}')">🖨️</button></summary>
     ${sum?`<div style="margin-top:8px;line-height:1.8">${esc(sum)}</div>`:''}${inner}</details>`;
 }
 function renderTrain(){
@@ -2735,7 +2734,7 @@ function renderTrain(){
   if(!P){$('trNav').innerHTML='';$('trBody').innerHTML=`<div class="card muted">مفيش خطة لسه. ${ROLE==='admin'?'اختار الفترة ودوس "🧠 اعمل خطط التدريب" — الـ AI هيقرا تقييمات كل الموظفين وأخطاءهم وأسباب الرفض ويعمل خطة 4 أسابيع لكل مستوى.':'المدير لسه ماعملش خطة.'}</div>`;return}
   const secs=[['company','🏢 الشركة ككل',1],['teams','👥 الفرق',(P.teams||[]).length],['reps','👤 الموظفين',(P.reps||[]).length],['leaders','🧑‍💼 قادة الفرق والمديرين',(P.leaders||[]).length],['progress','📈 التقدّم',1]].filter(x=>x[2]);
   if(!secs.some(x=>x[0]===TR_SEC))TR_SEC=secs[0][0];
-  $('trNav').innerHTML=secs.map(([k,l,n])=>`<a class="${k===TR_SEC?'on':''}" onclick="TR_SEC=${jsq(k)};renderTrain()">${l}${k!=='company'&&k!=='progress'?` (${n})`:''}</a>`).join('');
+  $('trNav').innerHTML=secs.map(([k,l,n])=>`<a class="${k===TR_SEC?'on':''}" onclick="TR_SEC='${jsq(k)}';renderTrain()">${l}${k!=='company'&&k!=='progress'?` (${n})`:''}</a>`).join('');
   if(TR_SEC==='progress'){trProgress();return}
   let h='';
   if(TR_SEC==='company'){const c=P.company||{};
@@ -2761,7 +2760,7 @@ async function trProgress(){
   try{const j=await (await fetch(API_BASE+'/training/progress',{cache:'no-store'})).json(); const it=j.items||[];
     $('trBody').innerHTML=`<div class="card"><h3 style="margin-top:0">📈 تقييم كل موظف وقت عمل الخطة ← تقييمه من ساعتها</h3>
       <p class="muted">بيتحسب من المكالمات اللي اتحلّلت بعد الخطة. وكل خميس بيتبعت على تليجرام.</p>
-      ${it.length?`<table class="cb-t"><tr><th>الموظف</th><th>الفريق</th><th>خلّص من الخطة</th><th>قبل الخطة</th><th>دلوقتي</th><th>الفرق</th><th>مكالمات متحلّلة</th></tr>${it.map(x=>{const rp=((TRP&&TRP.reps)||[]).find(r=>String(r.ext)===String(x.ext))||{},dn=Object.keys(rp.done||{}).length;return `<tr><td><b>${esc(x.name)}</b> <span class="muted">(${x.ext})</span></td><td>${esc(x.team||'')}</td>
+      ${it.length?`<table class="cb-t"><tr><th>الموظف</th><th>الفريق</th><th>خلّص من الخطة</th><th>قبل الخطة</th><th>دلوقتي</th><th>الفرق</th><th>مكالمات متحلّلة</th></tr>${it.map(x=>{const rp=((TRP&&TRP.reps)||[]).find(r=>String(r.ext)===String(x.ext))||{},dn=Object.keys(rp.done||{}).length;return `<tr><td><b>${esc(x.name)}</b> <span class="muted">(${esc(x.ext)})</span></td><td>${esc(x.team||'')}</td>
         <td>${rp.total?`<b>${dn}/${rp.total}</b><div class="tg-bar" style="width:90px"><b style="width:${Math.round(dn*100/rp.total)}%"></b></div>`:'—'}</td><td>${x.before??'—'}</td><td>${x.now??'—'}</td>
         <td style="font-weight:800;color:${x.delta==null?'inherit':x.delta>=0?'var(--green)':'var(--red)'}">${x.delta==null?'لسه مفيش مكالمات':(x.delta>=0?'▲ +':'▼ ')+x.delta}</td><td>${x.calls}</td></tr>`}).join('')}</table>`:'<div class="muted">لسه مفيش خطة أو مكالمات متحلّلة بعدها</div>'}</div>`;
   }catch(e){$('trBody').innerHTML=`<div class="ai-err">✖ ${esc(e.message)}</div>`}

@@ -175,9 +175,12 @@ def get_file(fid: str, request: Request, dl: int = 0):
         _save(items)
     if it["kind"] == "text":
         return JSONResponse({"text": it.get("text", "")})
-    return FileResponse(_dir() / fid / it["name"], media_type=it["mime"],
-                        headers={"Content-Disposition": ("attachment" if dl else "inline") +
-                                 f"; filename*=UTF-8''{quote(it['name'])}"})
+    mime = (it.get("mime") or "").lower().split(";")[0].strip()
+    safe = (mime.startswith(("image/", "audio/", "video/")) and "svg" not in mime) or mime == "application/pdf"
+    return FileResponse(_dir() / fid / it["name"], media_type=mime if safe else "application/octet-stream",
+                        headers={"Content-Disposition": ("inline" if (safe and not dl) else "attachment") +
+                                 f"; filename*=UTF-8''{quote(it['name'])}",
+                                 "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox"})
 
 
 @router.delete("/app/files/{fid}")

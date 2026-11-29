@@ -230,21 +230,25 @@ systemctl reload apache2
 
 # أمر تحديث سريع: sudo nq-update
 # المصدر بيتحدد في /etc/nq-calls/env (مش متثبّت في الكود):
-#   NQ_UPDATE_REPO=https://github.com/<حساب الشركة>/Central   ← الريبو اللي الشركة مالكاه
+#   NQ_UPDATE_REPO=https://github.com/ittestnq-spec/NQ-Phone-v2026   (الافتراضي — ريبو الشركة)
 #   NQ_UPDATE_REF=v1.2.3   (اختياري: tag أو commit معيّن — أأمن من آخر نسخة على main)
+#   NQ_UPDATE_TOKEN=github_pat_...   (لو الريبو Private: توكن Fine-grained قراءة بس Contents: Read-only على الريبو ده بس)
 # التحديث بيشتغل root على السيرفر كله، فأي حد يقدر يكتب في الريبو ده يقدر يتحكم في السيرفر.
 cat > /usr/local/bin/nq-update <<'UPD'
 #!/bin/bash
 set -e
 ENVF=/etc/nq-calls/env
-REPO=$(grep -s '^NQ_UPDATE_REPO=' "$ENVF" | cut -d= -f2-); REF=$(grep -s '^NQ_UPDATE_REF=' "$ENVF" | cut -d= -f2-)
-if [[ -z "$REPO" ]]; then
-  REPO=https://github.com/salimman2027/Central
-  echo "⚠ مفيش NQ_UPDATE_REPO في $ENVF — هيتحدّث من $REPO"
-  echo "  اتأكد إن الحساب ده تبع الشركة. للتغيير: echo 'NQ_UPDATE_REPO=https://github.com/ACCOUNT/Central' | sudo tee -a $ENVF"
-fi
+REPO=$(grep -s '^NQ_UPDATE_REPO=' "$ENVF" | tail -1 | cut -d= -f2-); REF=$(grep -s '^NQ_UPDATE_REF=' "$ENVF" | tail -1 | cut -d= -f2-)
+TOK=$(grep -s '^NQ_UPDATE_TOKEN=' "$ENVF" | tail -1 | cut -d= -f2-)
+REPO=${REPO:-https://github.com/ittestnq-spec/NQ-Phone-v2026}
+AUTH=(); [[ -n "$TOK" ]] && AUTH=(-c "http.extraHeader=Authorization: Basic $(printf 'x-access-token:%s' "$TOK" | base64 -w0)")
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
-git clone -q "$REPO" "$W/Central"
+if ! GIT_TERMINAL_PROMPT=0 git "${AUTH[@]}" clone -q "$REPO" "$W/Central"; then
+  echo "✖ مقدرتش أنزّل من $REPO"
+  echo "  لو الريبو Private: اعمل توكن Fine-grained (Contents: Read-only على الريبو ده بس) وحطه:"
+  echo "  echo 'NQ_UPDATE_TOKEN=github_pat_...' | sudo tee -a $ENVF"
+  exit 1
+fi
 [[ -n "$REF" ]] && git -C "$W/Central" checkout -q "$REF"
 echo "التحديث من: $REPO @ $(git -C "$W/Central" log -1 --format='%h — %an — %ad — %s' --date=short)"
 if [[ -t 0 && "${1:-}" != "-y" ]]; then read -rp "أكمّل التثبيت؟ [y/N] " A; [[ "$A" == [yY]* ]] || { echo "اتلغى"; exit 1; }; fi
@@ -338,9 +342,22 @@ cat > /usr/local/bin/nq-setkey <<'KEY'
 # sudo nq-setkey google   -> النسخة الاحتياطية على Google Drive
 # sudo nq-setkey partner  -> مفتاح بوابة الشركاء (فحص الرقم في الـ CRM والسنترال)
 # sudo nq-setkey whatsapp -> ربط واتساب الشركة (WhatsApp Cloud API)
+# sudo nq-setkey update   -> مصدر التحديث (nq-update): الريبو + توكن قراءة لو Private
 set -e
 F=/etc/nq-calls/env
 setv() { local n=$1 v=$2; grep -v "^$n=" "$F" > "$F.tmp" || true; printf '%s=%s\n' "$n" "$v" >> "$F.tmp"; cat "$F.tmp" > "$F"; rm -f "$F.tmp"; }
+if [[ "${1:-}" == update ]]; then
+  CUR=$(grep -s '^NQ_UPDATE_REPO=' "$F" | tail -1 | cut -d= -f2-)
+  read -rp "رابط الريبو [${CUR:-https://github.com/ittestnq-spec/NQ-Phone-v2026}]: " R
+  R=${R:-${CUR:-https://github.com/ittestnq-spec/NQ-Phone-v2026}}
+  read -rsp "توكن قراءة GitHub (سيبه فاضي لو الريبو Public — مش هيظهر وانت بتلصقه): " T; echo
+  T=$(printf '%s' "$T" | tr -d '[:space:]')
+  setv NQ_UPDATE_REPO "$R"; [[ -n "$T" ]] && setv NQ_UPDATE_TOKEN "$T"
+  TOK=$(grep -s '^NQ_UPDATE_TOKEN=' "$F" | tail -1 | cut -d= -f2-)
+  AUTH=(); [[ -n "$TOK" ]] && AUTH=(-c "http.extraHeader=Authorization: Basic $(printf 'x-access-token:%s' "$TOK" | base64 -w0)")
+  if GIT_TERMINAL_PROMPT=0 git "${AUTH[@]}" ls-remote -q "$R" HEAD >/dev/null 2>&1; then echo "✔ السيرفر شايف الريبو — sudo nq-update هيتحدّث منه"; else echo "✖ السيرفر مش قادر يوصل للريبو — لو Private حط توكن صح"; exit 1; fi
+  exit 0
+fi
 if [[ "${1:-}" == crm-login ]]; then
   read -rp "يوزر الـ CRM: " U; read -rsp "باسورد الـ CRM: " P; echo; read -rp "companyDB (لو مش عارفه سيبه فاضي): " D
   [[ -n "$U" && -n "$P" ]] || { echo "✖ لازم يوزر وباسورد"; exit 1; }

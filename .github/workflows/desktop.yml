@@ -16,13 +16,15 @@ jobs:
         working-directory: desktop
         run: |
           npm install --no-audit --no-fund
-          npm run build
+          npm run dist
       - uses: actions/upload-artifact@v4
         with: { name: nq-phone-windows, path: "desktop/dist/*.exe" }
-      - name: Publish to release "latest"
+      - name: Publish to release "latest" (exe + latest.json للتحديث التلقائي)
         shell: bash
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: |
-          f=$(ls desktop/dist/*.exe | head -1)
+          f=$(ls desktop/dist/NQ-Phone-Setup-*.exe | head -1)
+          node desktop/scripts/make-latest.js "$f" "نسخة $(node -p "require('./desktop/package.json').version")"
           cp "$f" NQ-Phone-Setup.exe
-          gh release upload latest NQ-Phone-Setup.exe --clobber -R ${{ github.repository }}
+          gh release view latest -R ${{ github.repository }} >/dev/null 2>&1 || gh release create latest -R ${{ github.repository }} --title "NQ (latest)" --notes "آخر النسخ" --latest
+          gh release upload latest "$f" desktop/dist/latest.json NQ-Phone-Setup.exe --clobber -R ${{ github.repository }}
