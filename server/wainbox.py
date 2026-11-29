@@ -23,7 +23,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 router = APIRouter()
 LOCK = threading.Lock()
 HDR = {"Access-Control-Allow-Origin": "*"}
-GRAPH = "https://graph.facebook.com/v21.0"
+GRAPH = "https://graph.facebook.com/" + (os.environ.get("NQ_WA_GRAPH_VERSION") or "v25.0")
 CTX = {"dir": Path("/var/lib/nq-calls"), "check_ext": lambda e, p: False, "names": lambda: {},
        "owner_of": lambda n: None, "scope": lambda: None, "last_caller": lambda n: None, "notify": lambda ext, t, b: None}
 _TPL = {"at": 0, "items": []}
@@ -77,6 +77,9 @@ def db() -> sqlite3.Connection:
              mime TEXT DEFAULT '', wamid TEXT UNIQUE, status TEXT DEFAULT '', error TEXT DEFAULT '', at TEXT);
           CREATE INDEX IF NOT EXISTS msgs_phone ON msgs(phone, id);
         """)
+        cols = {r[1] for r in c.execute("PRAGMA table_info(convs)").fetchall()}
+        if "opted_out" not in cols:   # العميل بعت «إيقاف» (وقت الطلب) — ممنوع نبعتله قوالب
+            c.execute("ALTER TABLE convs ADD COLUMN opted_out TEXT DEFAULT ''")
         _DB.c = c
     return c
 
@@ -85,12 +88,49 @@ def now() -> str:
     return dt.datetime.now(dt.timezone.utc).isoformat()
 
 
+_CTRL = re.compile(r"[\x00-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2066-\u2069]")
+
+
+def clean_name(n) -> str:
+    """اسم بروفايل الواتساب بيكتبه العميل بنفسه: نشيل أكواد التحكم/الاتجاه ونقصّره (الواجهات بتعمله escape برضه)"""
+    return re.sub(r"\s+", " ", _CTRL.sub("", str(n or ""))).strip()[:80]
+
+
+# «إيقاف»: الرسالة كلها لازم تبقى الكلمة دي بس (عشان «عايز ألغي الطلب» ماتتحسبش)
+STOP_WORDS = {"ايقاف", "إيقاف", "أيقاف", "توقف", "وقف", "الغاء الاشتراك", "إلغاء الاشتراك", "stop", "unsubscribe", "stop all"}
+START_WORDS = {"اشتراك", "إشتراك", "تفعيل", "start", "subscribe", "unstop"}
+STOP_REPLY = "تم إيقاف رسائلنا لك ✅ مش هنبعتلك رسائل تانية. لو حبيت ترجع ابعت «اشتراك»."
+START_REPLY = "أهلاً بيك تاني ✅ رجعنا نبعتلك رسائلنا. ولو حبيت توقفها ابعت «إيقاف»."
+
+
+def _kw(text: str) -> str:
+    t = re.sub(r"[\u064b-\u0652\u0640]", "", str(text or ""))          # تشكيل وتطويل
+    t = re.sub(r"[^\w\s]", " ", t, flags=re.UNICODE)
+    return re.sub(r"\s+", " ", t).strip().lower()
+
+
+def opt_word(text: str) -> str:
+    k = _kw(text)
+    return "stop" if k in {_kw(w) for w in STOP_WORDS} else "start" if k in {_kw(w) for w in START_WORDS} else ""
+
+
+def opted_out(c: dict | None) -> bool:
+    return bool(c and c.get("opted_out"))
+
+
+def set_opt(phone: str, out: bool):
+    with LOCK:
+        db().execute("UPDATE convs SET opted_out=? WHERE phone=?", (now() if out else "", phone))
+        db().commit()
+
+
 def conv(phone: str) -> dict | None:
     r = db().execute("SELECT * FROM convs WHERE phone=?", (phone,)).fetchone()
     return dict(r) if r else None
 
 
 def ensure_conv(phone: str, name: str = "", ext: str = "") -> dict:
+    name = clean_name(name)
     c = conv(phone)
     if c:
         if name and not c["name"]:
@@ -228,12 +268,14 @@ async def hook(request: Request):
     raw = await request.body()
     HOOK["hits"] += 1
     sec = cfg()["secret"]
-    if sec:
-        sig = request.headers.get("x-hub-signature-256", "")
-        good = "sha256=" + hmac.new(sec.encode(), raw, hashlib.sha256).hexdigest()
-        if not hmac.compare_digest(sig, good):
-            _hook_note(last=now(), lastErr="توقيع غلط (App Secret مش مطابق) — الرسايل الجاية اترفضت")
-            raise HTTPException(403, "bad signature")
+    if not sec:   # من غير App Secret مانقدرش نتأكد إن الطلب جاي من Meta — أي حد كان يقدر يزرع رسايل مزيفة
+        _hook_note(last=now(), lastErr="App Secret مش متظبط على السيرفر — الرسايل الواردة اترفضت. على السيرفر: sudo nq-setkey whatsapp")
+        raise HTTPException(403, "app secret not configured")
+    sig = request.headers.get("x-hub-signature-256", "")
+    good = "sha256=" + hmac.new(sec.encode(), raw, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(sig, good):
+        _hook_note(last=now(), lastErr="توقيع غلط (App Secret مش مطابق) — الرسايل الجاية اترفضت")
+        raise HTTPException(403, "bad signature")
     try:
         data = json.loads(raw or b"{}")
     except ValueError:
@@ -282,17 +324,30 @@ def _incoming(m: dict, profile: str):
     else:
         body = f"({typ})"
     mid = add_msg(phone, "in", "", typ, body, media_id=media_id, filename=filename, mime=mime, wamid=m.get("id"))
+    ow = opt_word(body) if mid and typ in ("text", "button", "interactive") else ""
+    if ow and (ow == "stop") != opted_out(conv(phone)):
+        set_opt(phone, ow == "stop")
+        # تأكيد للعميل (النافذة مفتوحة لأنه لسه باعت) — في thread عشان الـ webhook يرد على Meta بسرعة
+        threading.Thread(target=_opt_confirm, args=(phone, STOP_REPLY if ow == "stop" else START_REPLY), daemon=True).start()
     if mid and media_id:
         threading.Thread(target=fetch_media, args=(mid, media_id), daemon=True).start()
     if mid and c and c.get("ext"):
         CTX["notify"](c["ext"], "💬 " + (c.get("name") or local(phone)), body[:100] or "رسالة جديدة")
 
 
+def _opt_confirm(phone: str, text: str):
+    try:
+        send(phone, "", {"type": "text", "text": {"body": text}}, "text", text)
+    except Exception as e:  # noqa: BLE001
+        print("wa opt confirm failed:", e, flush=True)
+
+
 # ------------------------------------------------------------------ مشترك
 def _conv_out(r: dict, names: dict) -> dict:
     return {"phone": r["phone"], "local": local(r["phone"]), "name": r["name"], "ext": r["ext"],
             "rep": names.get(r["ext"], r["ext"]), "lastAt": r["last_at"], "lastText": r["last_text"],
-            "unread": r["unread"], "adminUnread": r["admin_unread"], "window": window_open(r)}
+            "unread": r["unread"], "adminUnread": r["admin_unread"], "window": window_open(r),
+            "optedOut": opted_out(r)}
 
 
 def list_convs(exts: set | None, q: str = "", ext: str = "", limit: int = 200) -> list:
@@ -330,6 +385,8 @@ def do_send(phone: str, ext: str, b: dict) -> dict:
             db().execute("UPDATE convs SET ext=? WHERE phone=?", (ext, phone))
             db().commit()
     t = b.get("template")
+    if t and opted_out(c):
+        raise HTTPException(409, "العميل طلب إيقاف الرسايل (بعت «إيقاف») — مينفعش نبعتله قوالب. لو بعتلك هو تقدر ترد عليه عادي")
     if t:
         params = [str(x) for x in t.get("params") or []]
         comp = [{"type": "body", "parameters": [{"type": "text", "text": p} for p in params]}] if params else []
@@ -406,6 +463,8 @@ def api_diag():
             out["checks"].append({"name": name, "ok": False, "err": str(e.detail)})
         except Exception as e:  # noqa: BLE001
             out["checks"].append({"name": name, "ok": False, "err": str(e)[:200]})
+    out["checks"].append({"name": "App Secret (توقيع Meta)", "ok": bool(c["secret"]),
+                          **({} if c["secret"] else {"err": "مش متظبط — رسايل العملاء هتترفض. على السيرفر: sudo nq-setkey whatsapp"})})
     if ready():
         def phone():
             j = graph("GET", f"{c['phone_id']}?fields=display_phone_number,verified_name,quality_rating,code_verification_status,name_status,status,platform_type,throughput")

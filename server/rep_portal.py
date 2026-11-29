@@ -132,9 +132,14 @@ async def app_login(request: Request):
     user = str(body.get("username") or "").strip()
     pw = str(body.get("password") or "")
     key = _norm(user)
+    # الحد لكل (يوزر + IP) عشان محدش يقفل حساب زميله بمحاولات غلط، وحد أكبر على اليوزر كله ضد التخمين
+    peer = request.client.host if request.client else ""
+    xff = [x.strip() for x in request.headers.get("x-forwarded-for", "").split(",") if x.strip()]
+    ikey = key + "|" + (xff[-1] if xff and peer in ("127.0.0.1", "::1") else peer)
     now = time.time()
     FAILS[key] = [t for t in FAILS.get(key, []) if now - t < 900]
-    if len(FAILS[key]) >= 8:
+    FAILS[ikey] = [t for t in FAILS.get(ikey, []) if now - t < 900]
+    if len(FAILS[ikey]) >= 8 or len(FAILS[key]) >= 60:
         raise HTTPException(429, "محاولات كتير غلط — استنى ربع ساعة وجرّب تاني")
     users = _users()
     ext = next((e for e, v in users.items() if _norm(v.get("username")) == key), None)
@@ -150,7 +155,7 @@ async def app_login(request: Request):
             ext = user
             ok = CTX["check_ext"](user, pw)
     if not ok:
-        FAILS[key].append(now)
+        FAILS[key].append(now); FAILS[ikey].append(now)
         if user.isdigit() and user in users:
             raise HTTPException(401, "التحويلة دي ليها اسم مستخدم — ادخل بيه")
         raise HTTPException(401, "اسم المستخدم أو كلمة السر غلط")

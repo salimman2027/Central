@@ -67,6 +67,24 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "P
 import contextvars  # noqa: E402
 
 SCOPE = contextvars.ContextVar("nq_scope", default=None)   # None = المدير (يشوف كله)
+CLIENT_IP = contextvars.ContextVar("nq_ip", default="")
+
+
+def client_ip(request) -> str:
+    """IP العميل الحقيقي: Apache بيضيف IP اللي كلّمه في آخر X-Forwarded-For —
+    أول قيمة ممكن العميل يكتبها بنفسه (فكان يقدر يتهرّب من حد المحاولات الغلط)"""
+    peer = request.client.host if request.client else ""
+    xff = [x.strip() for x in request.headers.get("x-forwarded-for", "").split(",") if x.strip()]
+    return xff[-1] if xff and peer in ("127.0.0.1", "::1") else peer
+
+
+@app.middleware("http")
+async def remember_ip(request, call_next):
+    tok = CLIENT_IP.set(client_ip(request))
+    try:
+        return await call_next(request)
+    finally:
+        CLIENT_IP.reset(tok)
 HTPASSWD = Path(os.environ.get("NQ_CONF", "/etc/nq-calls")) / "htpasswd"
 LEADER_DENY = re.compile(r"^/api/(rubric|taxonomy|teams|logins|crm/settings|ownership/settings|ops/|wa\b|eng\b|goals/settings|goals/manual|workcal|wai/diag|wai/repair|wai/verify|ops/gw-events)")
 
@@ -235,7 +253,7 @@ REP_WRITE = ("/api/auth/",)   # المندوب في اللوحة مايعدّل�
 async def auth_login(request: Request):
     b = await request.json()
     user, pw = str(b.get("username") or "").strip(), str(b.get("password") or "")
-    ip = request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "")
+    ip = client_ip(request)
     now = time.time()
     LOGIN_FAILS[ip] = [t for t in LOGIN_FAILS.get(ip, []) if now - t < 900]
     if len(LOGIN_FAILS[ip]) >= 8:
@@ -552,20 +570,24 @@ def check_ext_password(ext: str, password: str) -> bool:
     if not re.fullmatch(r"\d{2,6}", ext or ""):
         return False
     now = time.time()
+    # الحد لكل (تحويلة + IP): حد غريب بيجرّب باسوردات غلط مايقدرش يقفل التحويلة على الموظف نفسه.
+    # وحد أكبر على التحويلة كلها ضد التخمين من أجهزة كتير.
+    key = f"{ext}|{CLIENT_IP.get()}"
+    FAILS[key] = [t for t in FAILS.get(key, []) if now - t < 900]
     FAILS[ext] = [t for t in FAILS.get(ext, []) if now - t < 900]
-    if len(FAILS[ext]) >= 10:
+    if len(FAILS[key]) >= 10 or len(FAILS[ext]) >= 60:
         raise HTTPException(429, "محاولات كتير، حاول بعد شوية")
     if ext in sim_only():   # موظف شريحة: بيدخل بتوكن من حساب التطبيق مش باسورد السنترال
         tok = _app_token(ext)
         ok = bool(tok) and hmac.compare_digest(tok, password or "")
         if not ok:
-            FAILS[ext].append(now)
+            FAILS[ext].append(now); FAILS[key].append(now)
         return ok
     rows = query("SELECT data FROM sip WHERE id=%s AND keyword='secret' LIMIT 1", (ext,),
                  database=os.environ.get("NQ_PBX_DB", "asterisk"))
     ok = bool(rows) and hmac.compare_digest(str(rows[0]["data"]), password or "")
     if not ok:
-        FAILS[ext].append(now)
+        FAILS[ext].append(now); FAILS[key].append(now)
     return ok
 
 

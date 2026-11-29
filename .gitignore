@@ -1,11 +1,30 @@
+# Python
 __pycache__/
 *.pyc
-local.properties
+.venv/
+venv/
+
+# Android
 .gradle/
 build/
-.venv/
-.devdata/
-dev/.env
+local.properties
+*.apk
+*.keystore
+*.jks
+
+# Desktop (Electron)
 desktop/node_modules/
 desktop/dist/
-.idea/
+# بيتولّد من app/src/main/assets بـ npm run sync-phone
+desktop/web/
+
+# أسرار — ممنوع تترفع
+.env
+*.env
+env
+htpasswd
+session.key
+
+# OS
+.DS_Store
+Thumbs.db

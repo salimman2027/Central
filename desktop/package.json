@@ -1,32 +1,30 @@
 {
   "name": "nq-phone",
   "productName": "NQ Phone",
-  "version": "1.0.0",
-  "description": "NQ Phone — تليفون الشركة على السنترال",
+  "version": "2.4.3",
+  "description": "NQ Phone — تليفون الشركة ولوحة التحكم في برنامج واحد",
   "main": "main.js",
   "author": "NQ",
   "license": "UNLICENSED",
+  "private": true,
   "scripts": {
+    "sync-phone": "node scripts/sync-phone.js",
+    "prestart": "node scripts/sync-phone.js",
     "start": "electron .",
-    "dist": "electron-builder --win nsis --x64 --publish never"
+    "prebuild": "node scripts/sync-phone.js",
+    "build": "electron-builder --win nsis --x64 --publish never"
   },
   "devDependencies": {
-    "electron": "^33.2.1",
+    "electron": "33.4.11",
     "electron-builder": "^25.1.8"
   },
   "build": {
     "appId": "sa.nq.phone",
     "productName": "NQ Phone",
-    "files": ["main.js", "preload.js", "build/tray.png", "build/icon.png"],
-    "directories": { "buildResources": "build", "output": "dist" },
-    "win": { "target": ["nsis"], "icon": "build/icon.ico", "artifactName": "NQ-Phone-Setup-${version}.exe" },
-    "nsis": {
-      "oneClick": true,
-      "perMachine": false,
-      "runAfterFinish": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "NQ Phone"
-    }
+    "artifactName": "NQ-Phone-Setup-${version}.${ext}",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload-*.js", "phone-extra.js", "shell/**", "theme/**", "assets/**", "web/**", "package.json"],
+    "win": { "target": "nsis", "icon": "assets/icon.ico" },
+    "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": true, "createDesktopShortcut": true, "shortcutName": "NQ Phone" }
   }
 }
