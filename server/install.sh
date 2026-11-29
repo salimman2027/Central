@@ -229,10 +229,26 @@ apachectl configtest
 systemctl reload apache2
 
 # أمر تحديث سريع: sudo nq-update
+# المصدر بيتحدد في /etc/nq-calls/env (مش متثبّت في الكود):
+#   NQ_UPDATE_REPO=https://github.com/<حساب الشركة>/Central   ← الريبو اللي الشركة مالكاه
+#   NQ_UPDATE_REF=v1.2.3   (اختياري: tag أو commit معيّن — أأمن من آخر نسخة على main)
+# التحديث بيشتغل root على السيرفر كله، فأي حد يقدر يكتب في الريبو ده يقدر يتحكم في السيرفر.
 cat > /usr/local/bin/nq-update <<'UPD'
 #!/bin/bash
 set -e
-cd /tmp && rm -rf Central && git clone -q https://github.com/salimman2027/Central && bash Central/server/install.sh
+ENVF=/etc/nq-calls/env
+REPO=$(grep -s '^NQ_UPDATE_REPO=' "$ENVF" | cut -d= -f2-); REF=$(grep -s '^NQ_UPDATE_REF=' "$ENVF" | cut -d= -f2-)
+if [[ -z "$REPO" ]]; then
+  REPO=https://github.com/salimman2027/Central
+  echo "⚠ مفيش NQ_UPDATE_REPO في $ENVF — هيتحدّث من $REPO"
+  echo "  اتأكد إن الحساب ده تبع الشركة. للتغيير: echo 'NQ_UPDATE_REPO=https://github.com/ACCOUNT/Central' | sudo tee -a $ENVF"
+fi
+W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
+git clone -q "$REPO" "$W/Central"
+[[ -n "$REF" ]] && git -C "$W/Central" checkout -q "$REF"
+echo "التحديث من: $REPO @ $(git -C "$W/Central" log -1 --format='%h — %an — %ad — %s' --date=short)"
+if [[ -t 0 && "${1:-}" != "-y" ]]; then read -rp "أكمّل التثبيت؟ [y/N] " A; [[ "$A" == [yY]* ]] || { echo "اتلغى"; exit 1; }; fi
+bash "$W/Central/server/install.sh"
 UPD
 chmod 755 /usr/local/bin/nq-update
 
@@ -388,11 +404,11 @@ if [[ "${1:-}" == whatsapp-token ]]; then   # تجديد التوكن بس (ال
   PID=$(grep -s '^NQ_WA_PHONE_ID=' "$F" | cut -d= -f2-); [[ -n "$PID" ]] || { echo "✖ واتساب مش متربط — استخدم: sudo nq-setkey whatsapp"; exit 1; }
   read -rsp "التوكن الدائم (System User — Never expire): " TOK; echo
   TOK=$(printf '%s' "$TOK" | tr -d '[:space:]'); [[ -n "$TOK" ]] || { echo "✖ اتلغى"; exit 1; }
-  R=$(curl -s "https://graph.facebook.com/v21.0/$PID?fields=display_phone_number,verified_name" -H "Authorization: Bearer $TOK")
+  R=$(curl -s "https://graph.facebook.com/${NQ_WA_GRAPH_VERSION:-v25.0}/$PID?fields=display_phone_number,verified_name" -H "Authorization: Bearer $TOK")
   echo "$R" | grep -q display_phone_number || { echo "✖ Meta رفض التوكن: $R"; exit 1; }
   setv NQ_WA_TOKEN "$TOK"; systemctl restart nq-calls
   WABA=$(grep -s '^NQ_WA_WABA_ID=' "$F" | cut -d= -f2-)
-  [[ -n "$WABA" ]] && curl -s -X POST "https://graph.facebook.com/v21.0/$WABA/subscribed_apps" -H "Authorization: Bearer $TOK" >/dev/null
+  [[ -n "$WABA" ]] && curl -s -X POST "https://graph.facebook.com/${NQ_WA_GRAPH_VERSION:-v25.0}/$WABA/subscribed_apps" -H "Authorization: Bearer $TOK" >/dev/null
   echo "✔ التوكن اتجدد — متربط بالرقم: $(echo "$R" | python3 -c 'import json,sys;j=json.load(sys.stdin);print(j.get("display_phone_number"),"—",j.get("verified_name"))')"
   echo "✔ اشتركنا في الرسايل الواردة. Verify token للـ webhook: $(grep -s '^NQ_WA_VERIFY=' "$F" | cut -d= -f2-)"
   exit 0
@@ -401,14 +417,24 @@ if [[ "${1:-}" == whatsapp ]]; then
   echo "بيانات WhatsApp Cloud API من developers.facebook.com ← تطبيقك ← WhatsApp ← API Setup:"
   read -rp "Phone number ID: " PID; read -rp "WhatsApp Business Account ID (WABA ID): " WABA
   read -rsp "Access token (الدائم من System User): " TOK; echo
-  read -rsp "App secret (App settings ← Basic — أو Enter): " SEC; echo
-  TOK=$(printf '%s' "$TOK" | tr -d '[:space:]'); [[ -n "$PID" && -n "$TOK" ]] || { echo "✖ ناقص بيانات"; exit 1; }
+  read -rsp "App secret (App settings ← Basic — إجباري عشان نتأكد إن الرسايل جاية من Meta): " SEC; echo
+  TOK=$(printf '%s' "$TOK" | tr -d '[:space:]'); SEC=$(printf '%s' "$SEC" | tr -d '[:space:]')
+  [[ -n "$PID" && -n "$TOK" ]] || { echo "✖ ناقص بيانات"; exit 1; }
+  if [[ -z "$SEC" ]]; then
+    SEC=$(grep -s '^NQ_WA_APP_SECRET=' "$F" | cut -d= -f2-)
+    [[ -n "$SEC" ]] && echo "(هنستخدم الـ App secret المتسجّل قبل كده)" || { echo "✖ الـ App secret إجباري — من غيره رسايل العملاء هتترفض"; exit 1; }
+  fi
+  [[ "$SEC" =~ ^[0-9a-fA-F]{32}$ ]] || echo "⚠ الـ App secret عادةً 32 حرف/رقم (hex) — اتأكد إنك نسخته صح"
   VER=$(grep -s '^NQ_WA_VERIFY=' "$F" | cut -d= -f2-); [[ -n "$VER" ]] || VER=$(python3 -c "import secrets;print(secrets.token_urlsafe(18))")
   setv NQ_WA_PHONE_ID "$PID"; setv NQ_WA_WABA_ID "$WABA"; setv NQ_WA_TOKEN "$TOK"; setv NQ_WA_VERIFY "$VER"
-  [[ -n "$SEC" ]] && setv NQ_WA_APP_SECRET "$SEC"
+  setv NQ_WA_APP_SECRET "$SEC"
   systemctl restart nq-calls
-  R=$(curl -s "https://graph.facebook.com/v21.0/$PID?fields=display_phone_number,verified_name" -H "Authorization: Bearer $TOK")
+  R=$(curl -s "https://graph.facebook.com/${NQ_WA_GRAPH_VERSION:-v25.0}/$PID?fields=display_phone_number,verified_name" -H "Authorization: Bearer $TOK")
   echo "$R" | grep -q display_phone_number && echo "✔ متربط بالرقم: $(echo "$R" | python3 -c 'import json,sys;j=json.load(sys.stdin);print(j.get("display_phone_number"),"—",j.get("verified_name"))')" || echo "✖ Meta رفض البيانات: $R"
+  if [[ -n "$WABA" ]]; then   # نشترك في رسايل الـ WABA (نفس زرار 🔧 في اللوحة)
+    S=$(curl -s -X POST "https://graph.facebook.com/${NQ_WA_GRAPH_VERSION:-v25.0}/$WABA/subscribed_apps" -H "Authorization: Bearer $TOK")
+    echo "$S" | grep -q '"success":true' && echo "✔ اشتركنا في الرسايل الواردة للـ WABA" || echo "⚠ الاشتراك في الرسايل مانجحش: $S (جرّب 🔧 من اللوحة)"
+  fi
   echo; echo "دلوقتي في Meta ← WhatsApp ← Configuration ← Webhook ← Edit:"
   H=$(grep -s '^NQ_HOST=' "$F" | cut -d= -f2-); [[ -n "$H" ]] || H="$(curl -s -m 3 http://169.254.169.254/latest/meta-data/public-ipv4 || hostname -I | cut -d' ' -f1).sslip.io"
   echo "   Callback URL:  https://$H/calls-app/wa-hook"

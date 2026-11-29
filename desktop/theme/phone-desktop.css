@@ -1,0 +1,36 @@
+/* تصميم شاشة الاتصال الجديد — ديسكتوب فقط (مش بيدخل في نسخة الموبايل) */
+/* ===== شاشة الاتصال — التصميم الجديد (ديسكتوب) ===== */
+html[data-nq][data-nq] body {
+  #scrDial > #homePanel, #homePanel { display:none !important; }
+  #scrDial.on { display:flex !important; flex-direction:column; align-items:center; padding:0 28px 24px; grid-template-columns:none; }
+  #scrDial > * { width:min(380px,100%) !important; grid-column:auto; }
+  #scrDial .topbar { margin-top:20px; }
+  .pastebtn:not(.dirbtn), #btnPaste { display:none !important; }
+  .pastebtn, .pastebtn.dirbtn { display:none !important; }
+  .display { min-height:84px !important; padding:16px 16px 10px !important; border-radius:16px; }
+  .display .num { font-size:30px !important; min-height:38px !important; }
+  .display .num:empty::before { content:"اكتب الرقم أو كليك يمين للصق"; font-size:14px; letter-spacing:0; font-weight:400; color:var(--n-muted); }
+  .keypad { --k:68px !important; gap:12px 0 !important; margin-top:14px !important; }
+  .key { font-size:26px; }
+  .key small { font-size:10px; letter-spacing:2.5px; }
+  .round { width:62px !important; height:62px !important; }
+  .dialrow { padding-bottom:20px !important; }
+}
+html[data-nq][data-theme="dark"] body {
+  #scrDial { background:
+     radial-gradient(700px 420px at 15% 105%, rgba(40,72,220,.55), transparent 70%),
+     radial-gradient(600px 380px at 95% 0%, rgba(76,60,200,.35), transparent 70%),
+     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 600' preserveAspectRatio='none'%3E%3Cpath d='M0 420C200 330 360 520 620 430S1000 300 1200 400V600H0Z' fill='none' stroke='%234f6bff' stroke-opacity='.28' stroke-width='1.5'/%3E%3Cpath d='M0 470C220 380 400 560 660 480S1020 360 1200 450V600H0Z' fill='%232a3fd0' fill-opacity='.10' stroke='%236f87ff' stroke-opacity='.22'/%3E%3Cpath d='M0 520C260 440 420 590 700 530S1050 440 1200 500V600H0Z' fill='%233b55ff' fill-opacity='.10'/%3E%3C/svg%3E") bottom/100% 70% no-repeat,
+     #0b1030 !important; }
+  #scrDial .topbar, .display { background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03)) !important; border:1px solid rgba(120,145,255,.28) !important; backdrop-filter:blur(14px) !important; box-shadow:0 0 0 1px rgba(80,110,255,.08), 0 18px 50px -20px rgba(40,70,255,.55) !important; }
+  .key { background:radial-gradient(circle at 50% 30%, rgba(120,145,255,.16), rgba(255,255,255,.03) 70%) !important; border:1.5px solid rgba(120,145,255,.55) !important; box-shadow:0 0 16px rgba(70,100,255,.35), inset 0 0 14px rgba(70,100,255,.22) !important; }
+  .key:hover { box-shadow:0 0 24px rgba(100,130,255,.6), inset 0 0 18px rgba(90,120,255,.35) !important; }
+  .round.green { box-shadow:0 0 0 6px rgba(23,179,130,.14), 0 0 34px rgba(23,179,130,.6) !important; }
+  .del { color:#c9d4ff !important; }
+}
+
+#nqCtx { position:fixed; z-index:99999; min-width:170px; padding:6px; border-radius:12px; background:var(--n-surface,#fff); color:var(--n-text,#111); border:1px solid var(--n-line,#ddd); box-shadow:0 18px 50px -12px rgba(0,0,0,.55); font:14px/1 inherit; direction:rtl; }
+#nqCtx button { display:flex; align-items:center; gap:10px; width:100%; padding:10px 12px; border:0; background:none; color:inherit; font:inherit; border-radius:8px; cursor:pointer; text-align:start; }
+#nqCtx button:hover { background:var(--n-pri-soft,#eef); }
+#nqCtx kbd { margin-inline-start:auto; opacity:.5; font:11px monospace; direction:ltr; }
+#nqCtx svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }

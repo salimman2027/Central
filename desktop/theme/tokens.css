@@ -1,0 +1,27 @@
+/* NQ Design System — ألوان هادية ومريحة للعين */
+html[data-nq][data-theme="light"], html[data-nq]:not([data-theme]) {
+  --n-bg:#F2F4F9; --n-surface:#FFFFFF; --n-surface2:#F7F8FC; --n-line:#E3E7F0; --n-line2:#EDF0F6;
+  --n-text:#1A2238; --n-text2:#47516B; --n-muted:#7A849C;
+  --n-pri:#4361DE; --n-pri-h:#3552C8; --n-pri-soft:#E9EDFC; --n-pri-text:#3550C4;
+  --n-ok:#12A073; --n-ok-soft:#E3F6EE; --n-ok-text:#0B7B57;
+  --n-warn:#E08A0B; --n-warn-soft:#FDF1DC; --n-warn-text:#A8630A;
+  --n-bad:#DD4B5B; --n-bad-soft:#FCE8EA; --n-bad-text:#B8303F;
+  --n-info:#2B86D1; --n-info-soft:#E4F1FB;
+  --n-shadow:0 1px 2px rgba(26,34,56,.05), 0 8px 24px -12px rgba(26,34,56,.14);
+  --n-shadow-lg:0 20px 50px -20px rgba(26,34,56,.35);
+  --n-call1:#243370; --n-call2:#121A3D;
+  color-scheme:light;
+}
+html[data-nq][data-theme="dark"] {
+  --n-bg:#0E1322; --n-surface:#161D33; --n-surface2:#1B2440; --n-line:#27314F; --n-line2:#1F2842;
+  --n-text:#E7EBF7; --n-text2:#B4BDD6; --n-muted:#8591AF;
+  --n-pri:#7C93FF; --n-pri-h:#93A5FF; --n-pri-soft:rgba(124,147,255,.15); --n-pri-text:#A6B5FF;
+  --n-ok:#2FC596; --n-ok-soft:rgba(47,197,150,.15); --n-ok-text:#5BD9B1;
+  --n-warn:#F0A83A; --n-warn-soft:rgba(240,168,58,.15); --n-warn-text:#F4BB62;
+  --n-bad:#F06A79; --n-bad-soft:rgba(240,106,121,.15); --n-bad-text:#F58E99;
+  --n-info:#5AA9EA; --n-info-soft:rgba(90,169,234,.15);
+  --n-shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 28px -14px rgba(0,0,0,.6);
+  --n-shadow-lg:0 24px 60px -20px rgba(0,0,0,.8);
+  --n-call1:#1E2B63; --n-call2:#0A0F25;
+  color-scheme:dark;
+}

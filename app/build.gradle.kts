@@ -11,8 +11,8 @@ android {
         applicationId = "sa.nq.phone"
         minSdk = 26
         targetSdk = 34
-        versionCode = 73
-        versionName = "6.7.1"
+        versionCode = 74
+        versionName = "7.0.2"
     }
     buildTypes {
         release { isMinifyEnabled = false }

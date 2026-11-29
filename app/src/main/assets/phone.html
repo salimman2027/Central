@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="NQ Phone">
 <meta name="theme-color" content="#14b8a6">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;600;700&display=swap" rel="stylesheet">
+<script>/* التصميم الجديد: على الموبايل والمتصفح (برنامج الويندوز بيحقن نسخته لوحده) */if(!window.NQDesk)document.documentElement.setAttribute('data-nqm','1');</script>
 <script>/* تطبيق Flutter: قناة NQBridge → نفس جسر NQiOS (السبيكر، الصوت، الإشعارات، الملفات) */
 if (!window.NQiOS && window.NQBridge) {
   window.NQiOS = { version: "App", post: function (t, d) { try { NQBridge.postMessage(JSON.stringify({ t: t, d: d === undefined ? null : d })); } catch (e) {} } };
@@ -417,6 +418,206 @@ function toggleTheme(){setTheme(document.documentElement.dataset.theme==='light'
   .badge:empty, .tbadge:empty { display:none; }
   .tabbar button { position:relative; }
   .tbadge { position:absolute; top:6px; left:calc(50% - 18px); background:var(--bad); color:#fff; border-radius:99px; font-size:10px; font-style:normal; padding:0 5px; min-width:16px; }
+
+  /* ===== انتظار المكالمات + تعليق ===== */
+  #homePanel { display:none; }
+  .micwrap { display:none; text-align:center; margin-top:14px; } .micwrap.on { display:block; } .micwrap small { display:block; margin-top:8px; font-size:12px; opacity:.75; }
+  .micbars { display:flex; align-items:flex-end; justify-content:center; gap:3px; height:30px; direction:ltr; } .micbars i { width:4px; height:4px; border-radius:3px; background:rgba(255,255,255,.85); transition:height .08s; }
+  #cwBar { position:fixed; top:18px; left:50%; transform:translate(-50%,-140%); width:min(460px,92vw); z-index:90; background:#1b2547; color:#fff; border-radius:18px; padding:14px 16px; box-shadow:0 20px 50px -12px rgba(0,0,0,.6); border:1px solid rgba(255,255,255,.16); transition:transform .28s cubic-bezier(.2,.9,.3,1.2); direction:rtl; }
+  #cwBar.on { transform:translate(-50%,0); }
+  #cwBar .cw-t { display:flex; align-items:center; gap:12px; }
+  #cwBar .cw-ic { width:44px; height:44px; border-radius:50%; background:rgba(47,197,150,.2); display:grid; place-items:center; font-size:20px; animation:pulse 1.6s infinite; flex-shrink:0; }
+  #cwBar .cw-n { flex:1; min-width:0; } #cwBar small { display:block; opacity:.7; font-size:12px; }
+  #cwBar b { font-size:18px; direction:ltr; display:block; text-align:right; unicode-bidi:plaintext; }
+  #cwBar .cw-nm { font-size:13px; opacity:.9; min-height:16px; }
+  #cwBar .cw-b { display:flex; gap:8px; margin-top:12px; }
+  #cwBar .cw-b button { flex:1; padding:11px 8px; border-radius:11px; font:inherit; font-size:14px; font-weight:600; color:#fff; }
+  #cwBar .cw-acc { background:#12a073; } #cwBar .cw-rej { background:#dd4b5b; } #cwBar .cw-ign { background:rgba(255,255,255,.12); flex:.6 !important; }
+  .heldchip { display:none; margin:10px auto 0; padding:9px 16px; border-radius:99px; background:rgba(240,168,58,.18); border:1px solid rgba(240,168,58,.5); color:#ffd699; font-size:13.5px; cursor:pointer; align-items:center; gap:8px; }
+  .heldchip.on { display:inline-flex; } .heldchip b { direction:ltr; unicode-bidi:plaintext; }
+</style>
+
+
+<style id="nq-ui-mobile">
+@font-face{font-family:'IBM Plex Sans Arabic';font-weight:400;font-display:swap;src:url(fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}
+@font-face{font-family:'IBM Plex Sans Arabic';font-weight:400;font-display:swap;src:url(fonts/ibm-plex-sans-arabic-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:'IBM Plex Sans Arabic';font-weight:500;font-display:swap;src:url(fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}
+@font-face{font-family:'IBM Plex Sans Arabic';font-weight:500;font-display:swap;src:url(fonts/ibm-plex-sans-arabic-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:'IBM Plex Sans Arabic';font-weight:600;font-display:swap;src:url(fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}
+@font-face{font-family:'IBM Plex Sans Arabic';font-weight:600;font-display:swap;src:url(fonts/ibm-plex-sans-arabic-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:'IBM Plex Sans Arabic';font-weight:700;font-display:swap;src:url(fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}
+@font-face{font-family:'IBM Plex Sans Arabic';font-weight:700;font-display:swap;src:url(fonts/ibm-plex-sans-arabic-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+
+  /* ===== NQ UI — تصميم الموبايل (متولّد من desktop/theme بـ tools/build_mobile_theme.py) ===== */
+/* NQ Design System — ألوان هادية ومريحة للعين */
+html[data-nqm][data-theme="light"], html[data-nqm]:not([data-theme]) {
+  --n-bg:#F2F4F9; --n-surface:#FFFFFF; --n-surface2:#F7F8FC; --n-line:#E3E7F0; --n-line2:#EDF0F6;
+  --n-text:#1A2238; --n-text2:#47516B; --n-muted:#7A849C;
+  --n-pri:#4361DE; --n-pri-h:#3552C8; --n-pri-soft:#E9EDFC; --n-pri-text:#3550C4;
+  --n-ok:#12A073; --n-ok-soft:#E3F6EE; --n-ok-text:#0B7B57;
+  --n-warn:#E08A0B; --n-warn-soft:#FDF1DC; --n-warn-text:#A8630A;
+  --n-bad:#DD4B5B; --n-bad-soft:#FCE8EA; --n-bad-text:#B8303F;
+  --n-info:#2B86D1; --n-info-soft:#E4F1FB;
+  --n-shadow:0 1px 2px rgba(26,34,56,.05), 0 8px 24px -12px rgba(26,34,56,.14);
+  --n-shadow-lg:0 20px 50px -20px rgba(26,34,56,.35);
+  --n-call1:#243370; --n-call2:#121A3D;
+  color-scheme:light;
+}
+html[data-nqm][data-theme="dark"] {
+  --n-bg:#0E1322; --n-surface:#161D33; --n-surface2:#1B2440; --n-line:#27314F; --n-line2:#1F2842;
+  --n-text:#E7EBF7; --n-text2:#B4BDD6; --n-muted:#8591AF;
+  --n-pri:#7C93FF; --n-pri-h:#93A5FF; --n-pri-soft:rgba(124,147,255,.15); --n-pri-text:#A6B5FF;
+  --n-ok:#2FC596; --n-ok-soft:rgba(47,197,150,.15); --n-ok-text:#5BD9B1;
+  --n-warn:#F0A83A; --n-warn-soft:rgba(240,168,58,.15); --n-warn-text:#F4BB62;
+  --n-bad:#F06A79; --n-bad-soft:rgba(240,106,121,.15); --n-bad-text:#F58E99;
+  --n-info:#5AA9EA; --n-info-soft:rgba(90,169,234,.15);
+  --n-shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 28px -14px rgba(0,0,0,.6);
+  --n-shadow-lg:0 24px 60px -20px rgba(0,0,0,.8);
+  --n-call1:#1E2B63; --n-call2:#0A0F25;
+  color-scheme:dark;
+}
+
+/* ===== تليفون NQ — تصميم جديد ===== */
+html[data-nqm] {
+  --bg:var(--n-bg); --card:var(--n-surface); --fg:var(--n-text); --text:var(--n-text); --muted:var(--n-muted);
+  --line:var(--n-line); --ok:var(--n-ok); --bad:var(--n-bad); --pri:var(--n-pri); --accent:var(--n-pri);
+  --grad:var(--n-pri); --call-bg:var(--n-call2); --call-bg2:var(--n-call1);
+}html[data-nqm] body { font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif !important; background:var(--n-bg) !important; color:var(--n-text); font-size:14.5px; }
+html[data-nqm] body .screen.callscr { background:radial-gradient(700px 480px at 50% 0%, rgba(124,147,255,.28), transparent 70%), linear-gradient(170deg,var(--n-call1),var(--n-call2)) !important; color:#fff; }
+html[data-nqm] body /* ---------- عام ---------- */
+  input,html[data-nqm] body select,html[data-nqm] body textarea { background:var(--n-surface) !important; color:var(--n-text) !important; border:1px solid var(--n-line) !important; border-radius:10px !important; font-size:14px !important; padding:11px 13px !important; box-shadow:none; }
+html[data-nqm] body input:focus,html[data-nqm] body select:focus,html[data-nqm] body textarea:focus { border-color:var(--n-pri) !important; box-shadow:0 0 0 3px var(--n-pri-soft) !important; }
+html[data-nqm] body input[type=checkbox],html[data-nqm] body input[type=radio] { padding:0 !important; accent-color:var(--n-pri); }
+html[data-nqm] body .btn { background:var(--n-pri) !important; color:#fff !important; border-radius:10px !important; font-weight:600 !important; font-size:14.5px !important; box-shadow:none !important; padding:12px 16px; transition:background .15s; }
+html[data-nqm] body .btn:hover { background:var(--n-pri-h) !important; }
+html[data-nqm] body .btn.light,html[data-nqm] body .btn.gray { background:var(--n-surface) !important; color:var(--n-text) !important; border:1px solid var(--n-line) !important; }
+html[data-nqm] body .btn.light:hover,html[data-nqm] body .btn.gray:hover { background:var(--n-surface2) !important; }
+html[data-nqm] body .btn.ghost { background:transparent !important; color:var(--n-pri-text) !important; border:1px solid var(--n-pri) !important; }
+html[data-nqm] body .lbl { color:var(--n-text2); font-weight:500; }
+html[data-nqm] body .card,html[data-nqm] body details,html[data-nqm] body .opt,html[data-nqm] body .fitem,html[data-nqm] body .fbtn { background:var(--n-surface) !important; border:1px solid var(--n-line) !important; border-radius:14px !important; box-shadow:var(--n-shadow) !important; backdrop-filter:none !important; color:var(--n-text); }
+html[data-nqm] body details { padding:12px 16px; }
+html[data-nqm] body .chip,html[data-nqm] body .fto button,html[data-nqm] body .eng-chips button,html[data-nqm] body .eng-days button { background:var(--n-surface) !important; border:1px solid var(--n-line) !important; color:var(--n-text2) !important; box-shadow:none !important; }
+html[data-nqm] body .chip.sel,html[data-nqm] body .fto button.sel,html[data-nqm] body .eng-chips button.sel,html[data-nqm] body .eng-days button.sel { background:var(--n-pri-soft) !important; border-color:var(--n-pri) !important; color:var(--n-pri-text) !important; font-weight:600; }
+html[data-nqm] body .seg { background:var(--n-surface2) !important; border:1px solid var(--n-line) !important; border-radius:12px; }
+html[data-nqm] body .seg button { color:var(--n-muted) !important; border-radius:9px; }
+html[data-nqm] body .seg button.sel { background:var(--n-surface) !important; color:var(--n-pri-text) !important; box-shadow:0 1px 3px rgba(26,34,56,.12) !important; font-weight:600; }
+html[data-nqm] body .pill { background:var(--n-ok-soft) !important; color:var(--n-ok-text) !important; border:0 !important; font-weight:600; }
+html[data-nqm] body .pill.wait { background:var(--n-warn-soft) !important; color:var(--n-warn-text) !important; }
+html[data-nqm] body .pill.bad { background:var(--n-bad-soft) !important; color:var(--n-bad-text) !important; }
+html[data-nqm] body .prog { background:var(--n-line2) !important; }
+html[data-nqm] body .prog b { background:var(--n-ok) !important; box-shadow:none !important; }
+html[data-nqm] body .tg span { background:var(--n-line) !important; border:0 !important; }
+html[data-nqm] body .tg input:checked + span { background:var(--n-pri) !important; box-shadow:none !important; }
+html[data-nqm] body .tg span:before { box-shadow:0 1px 3px rgba(0,0,0,.25) !important; }
+html[data-nqm] body .kgrid .v { background:none !important; -webkit-text-fill-color:var(--n-text) !important; color:var(--n-text) !important; font-weight:700; }
+html[data-nqm] body .kgrid { grid-template-columns:repeat(4,1fr); }
+html[data-nqm] body .kgrid .card { padding:18px; }
+html[data-nqm] body .score.hi { background:var(--n-ok-soft) !important; color:var(--n-ok-text); }
+html[data-nqm] body .score.mid { background:var(--n-warn-soft) !important; color:var(--n-warn-text); }
+html[data-nqm] body .score.lo { background:var(--n-bad-soft) !important; color:var(--n-bad-text); }
+html[data-nqm] body .viaseg { background:var(--n-surface) !important; border:1px solid var(--n-line) !important; border-radius:12px !important; }
+html[data-nqm] body .viaseg button.sel { background:var(--n-pri) !important; color:#fff !important; box-shadow:none !important; opacity:1; }
+html[data-nqm] body .viachip,html[data-nqm] body .micbtn { background:var(--n-pri-soft) !important; color:var(--n-pri-text) !important; border:0 !important; }
+html[data-nqm] body .iconbtn { background:var(--n-surface) !important; border:1px solid var(--n-line) !important; color:var(--n-text2) !important; }
+html[data-nqm] body .iconbtn:hover { background:var(--n-surface2) !important; }
+html[data-nqm] body .mini.call { background:var(--n-ok) !important; color:#fff !important; }
+html[data-nqm] body .mini.x,html[data-nqm] body .logrow .ic { background:var(--n-surface2) !important; color:var(--n-muted) !important; }
+html[data-nqm] body .mini.wa { background:#25a86a !important; }
+html[data-nqm] body .mini.done { background:var(--n-ok-soft) !important; border:0 !important; color:var(--n-ok-text) !important; }
+html[data-nqm] body .badge,html[data-nqm] body .tbadge { background:var(--n-bad) !important; color:#fff; }
+html[data-nqm] body #toast,html[data-nqm] body .toast { background:var(--n-text) !important; color:var(--n-surface) !important; border:0 !important; border-radius:12px !important; bottom:28px !important; box-shadow:var(--n-shadow-lg); }
+html[data-nqm] body .sheet-bg { background:rgba(15,22,45,.45) !important; backdrop-filter:blur(3px) !important; align-items:center !important; justify-content:center; }
+html[data-nqm] body .sheet { background:var(--n-surface) !important; border:1px solid var(--n-line) !important; border-radius:18px !important; max-width:460px !important; width:92% !important; box-shadow:var(--n-shadow-lg); }
+html[data-nqm] body .dlbar { background:var(--n-surface) !important; color:var(--n-text) !important; border:1px solid var(--n-line); bottom:24px !important; box-shadow:var(--n-shadow-lg); }
+html[data-nqm] body .dlbar .row button { background:var(--n-surface2); color:var(--n-text); }
+html[data-nqm] body .dlbar .row button.go { background:var(--n-pri); color:#fff; }
+html[data-nqm] body .dlbar .cd { color:var(--n-pri-text); }
+html[data-nqm] body .ver { background:var(--n-pri-soft) !important; color:var(--n-pri-text) !important; border:0 !important; }
+html[data-nqm] body .aicard { background:var(--n-surface) !important; border:1px solid var(--n-line) !important; border-right:4px solid var(--n-pri) !important; }
+html[data-nqm] body .ibar .bad { background:var(--n-bad-soft); color:var(--n-bad-text); border-color:transparent; }
+html[data-nqm] body .ibar .warn { background:var(--n-warn-soft); color:var(--n-warn-text); border-color:transparent; }
+html[data-nqm] body .ibar .todo { background:var(--n-pri-soft); color:var(--n-pri-text); border-color:transparent; }
+html[data-nqm] body .missed-box { border:1px solid var(--n-bad-soft) !important; background:var(--n-surface) !important; }
+html[data-nqm] body .pf-bar i { background:var(--n-pri) !important; }
+html[data-nqm] body .pf-bar i.lo { background:var(--n-warn) !important; }
+html[data-nqm] body .own-info { background:var(--n-warn-soft); border-color:transparent; }
+html[data-nqm] body .own-wait { background:var(--n-pri-soft); }
+html[data-nqm] body /* ---------- الصفحات: عرض مريح في المنتصف ---------- */
+  .page h2,html[data-nqm] body #scrSettings h2 { font-size:22px; font-weight:700; margin:0 0 18px; color:var(--n-text); }
+html[data-nqm] body /* ---------- تسجيل الدخول ---------- */
+  #scrLogin { background:radial-gradient(900px 500px at 80% -10%, var(--n-pri-soft), transparent 60%), var(--n-bg) !important; align-items:center; justify-content:center; padding:28px 20px; }
+html[data-nqm] body #scrLogin > * { width:min(400px,100%); }
+html[data-nqm] body .brand .logo { background:linear-gradient(135deg,var(--n-pri),#6B7FF0) !important; border-radius:20px; box-shadow:0 12px 30px -10px var(--n-pri); }
+html[data-nqm] body .brand h1 { font-weight:700; }
+html[data-nqm] body /* ---------- الطالب (Dialer) ---------- */
+  #scrDial { align-items:center; overflow-y:auto; background:radial-gradient(900px 480px at 50% -10%, var(--n-pri-soft), transparent 70%) !important; }
+html[data-nqm] body #scrDial > * { width:min(440px,100%); flex-shrink:0; }
+html[data-nqm] body #scrDial .topbar { background:var(--n-surface) !important; border:1px solid var(--n-line) !important; border-radius:16px; margin-top:22px; padding:12px 16px; box-shadow:var(--n-shadow); backdrop-filter:none !important; }
+html[data-nqm] body .dot { box-shadow:0 0 0 4px var(--n-ok-soft) !important; }
+html[data-nqm] body .dot.off { box-shadow:0 0 0 4px var(--n-bad-soft) !important; }
+html[data-nqm] body .viaseg { margin:14px 0 0 !important; }
+html[data-nqm] body .ibar { margin:10px 0 0 !important; }
+html[data-nqm] body .display { background:var(--n-surface); border:1px solid var(--n-line); border-radius:18px; margin-top:14px; min-height:132px !important; flex:0 0 auto !important; padding:30px 20px 14px !important; box-shadow:var(--n-shadow); }
+html[data-nqm] body .display .num { background:none !important; -webkit-text-fill-color:var(--n-text) !important; color:var(--n-text) !important; font-weight:500 !important; letter-spacing:2px; }
+html[data-nqm] body .display .num .caret { background:var(--n-pri) !important; }
+html[data-nqm] body .pastebtn { border-color:var(--n-line) !important; color:var(--n-text2) !important; background:var(--n-surface2) !important; }
+html[data-nqm] body .keypad { margin-top:14px !important; --k:72px !important; gap:14px 0 !important; padding:0 8px !important; }
+html[data-nqm] body .key { background:var(--n-surface) !important; border:1px solid var(--n-line) !important; color:var(--n-text) !important; box-shadow:var(--n-shadow) !important; backdrop-filter:none !important; font-weight:500; transition:transform .08s, background .15s; }
+html[data-nqm] body .key:hover { background:var(--n-pri-soft) !important; }
+html[data-nqm] body .key:active { transform:scale(.94); background:var(--n-pri-soft) !important; border-color:var(--n-pri) !important; box-shadow:none !important; }
+html[data-nqm] body .key small { color:var(--n-muted); }
+html[data-nqm] body .dialrow { margin-top:12px !important; padding-bottom:28px !important; }
+html[data-nqm] body .round { width:68px !important; height:68px !important; }
+html[data-nqm] body .round.green { background:var(--n-ok) !important; box-shadow:0 10px 24px -8px var(--n-ok) !important; }
+html[data-nqm] body .round.green svg { fill:#fff !important; }
+html[data-nqm] body .round.red { background:var(--n-bad) !important; box-shadow:0 10px 24px -8px var(--n-bad) !important; }
+html[data-nqm] body .del,html[data-nqm] body .side { color:var(--n-muted) !important; }
+html[data-nqm] body /* ---------- شاشات المكالمة ---------- */
+  .callscr { align-items:center; padding:64px 24px 48px; }
+html[data-nqm] body .callscr > * { max-width:420px; }
+html[data-nqm] body .avatar { background:rgba(255,255,255,.1) !important; border:1px solid rgba(255,255,255,.22) !important; box-shadow:0 0 0 10px rgba(255,255,255,.05) !important; width:104px; height:104px; }
+html[data-nqm] body .ccard { background:rgba(255,255,255,.08) !important; border:1px solid rgba(255,255,255,.14) !important; }
+html[data-nqm] body .ctrl b { background:rgba(255,255,255,.12) !important; border:0 !important; }
+html[data-nqm] body .ctrl.on b { background:#fff !important; color:var(--n-call2) !important; }
+html[data-nqm] body .incall-pad .key { background:rgba(255,255,255,.1) !important; border:0 !important; color:#fff !important; box-shadow:none !important; }
+html[data-nqm] body .incall-pad .key small { color:rgba(255,255,255,.6); }
+html[data-nqm] body .callscr .round.green { background:var(--n-ok) !important; }
+html[data-nqm] body .callscr .round.red { background:var(--n-bad) !important; }
+html[data-nqm] body .callscr .who-name { color:#fff !important; }
+html[data-nqm] body /* ---------- واتساب ---------- */
+  .ch-top { background:var(--n-surface) !important; color:var(--n-text) !important; border-bottom:1px solid var(--n-line); }
+html[data-nqm] body .ch-top button { color:var(--n-text) !important; }
+html[data-nqm] body .ch-row .av { background:var(--n-pri) !important; }
+html[data-nqm] body .ch-row .ub { background:var(--n-pri) !important; }
+html[data-nqm] body .ch-msgs { background:var(--n-bg) !important; }
+html[data-nqm] body .bub.out { background:var(--n-pri-soft) !important; color:var(--n-text); }
+html[data-nqm] body .bub.in { background:var(--n-surface) !important; color:var(--n-text); }
+html[data-nqm] body .ch-send { background:var(--n-pri) !important; }
+html[data-nqm] body .ch-bar { background:var(--n-surface) !important; }
+html[data-nqm] body .logrow,html[data-nqm] body .tgt,html[data-nqm] body .pf-li,html[data-nqm] body .pf-call,html[data-nqm] body .ch-row { border-color:var(--n-line2) !important; }
+html[data-nqm] body .fitem .ic { background:var(--n-pri-soft) !important; }
+
+html[data-nqm] body #cwBar { visibility:hidden; } html[data-nqm] body #cwBar.on { visibility:visible; }html[data-nqm] body .page,html[data-nqm] body #scrSettings,html[data-nqm] body #scrNote { padding:18px 16px 98px !important; overflow-y:auto !important; background:transparent !important; }
+html[data-nqm] body .page h2,html[data-nqm] body #scrSettings h2 { font-size:20px; margin:0 0 14px; }
+html[data-nqm] body .kgrid { grid-template-columns:1fr 1fr; }
+html[data-nqm] body .sheet-bg { align-items:flex-end !important; justify-content:center; }
+html[data-nqm] body .sheet { border-radius:22px 22px 0 0 !important; width:100% !important; max-width:520px !important; }
+html[data-nqm] body.web .screen { background:var(--n-bg) !important; }
+html[data-nqm] body .tabbar { left:10px !important; right:10px !important; bottom:calc(10px + env(safe-area-inset-bottom)) !important; border-radius:22px; background:var(--n-surface) !important; border:1px solid var(--n-line) !important; box-shadow:0 10px 30px -10px rgba(26,34,56,.35) !important; backdrop-filter:none !important; padding:4px; }
+html[data-nqm] body .tabbar button { border-radius:16px; padding:7px 0 8px !important; color:var(--n-muted) !important; text-shadow:none !important; font-size:10px !important; }
+html[data-nqm] body .tabbar button.sel { background:var(--n-pri-soft) !important; color:var(--n-pri-text) !important; font-weight:600; }
+html[data-nqm] body .withtabs { padding-bottom:84px !important; }
+html[data-nqm] body #scrDial .topbar { margin:12px 12px 0; padding:10px 14px; }
+html[data-nqm] body #scrDial > .viaseg,html[data-nqm] body #scrDial > .ibar { margin-left:12px !important; margin-right:12px !important; }
+html[data-nqm] body .display { margin:10px 12px 0; min-height:104px !important; padding:24px 14px 10px !important; }
+html[data-nqm] body .display .num { font-size:clamp(28px,5.2vh,40px) !important; }
+html[data-nqm] body .keypad { --k:min(70px,8.6vh,21vw) !important; margin-top:8px !important; gap:1.2vh 0 !important; }
+html[data-nqm] body .dialrow { padding-bottom:0 !important; margin-top:6px !important; }
+html[data-nqm] body .round { width:min(68px,8.6vh) !important; height:min(68px,8.6vh) !important; }
+html[data-nqm] body .callscr { padding-top:max(48px,env(safe-area-inset-top)) !important; }
+html[data-nqm] body #toast,html[data-nqm] body .toast { bottom:96px !important; }
+
+
 </style>
 </head>
 <body>
@@ -447,6 +648,7 @@ function toggleTheme(){setTheme(document.documentElement.dataset.theme==='light'
     </button>
     <button class="del" id="btnDel" aria-label="مسح">⌫</button>
   </div>
+  <aside id="homePanel" aria-label="لوحتي"></aside>
 </section>
 
 <!-- ================= settings sheet ================= -->
@@ -472,6 +674,10 @@ function toggleTheme(){setTheme(document.documentElement.dataset.theme==='light'
       </div>
     </div>
   </div>
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px">
+    <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="cwPref" style="width:auto;margin-top:4px" onchange="NQPrefs.set('callWaiting',this.checked)">
+      <span><b>📞 انتظار المكالمات</b><br><span style="color:var(--muted);font-size:12px">مقفول: لو حد اتصل وانت في مكالمة ميرنش عندك — ياخد مشغول ويتسجل في السجل. مفتوح: يظهرلك شريط صغير وتختار (ترد وتخلي اللي معاك انتظار / ترفض). المكالمة اللي معاك عمرها ما تتقطع.</span></span></label>
+  </div>
   <div id="keepCard" style="display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px"></div>
   <div style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 14px">
     <div class="switch">
@@ -481,6 +687,10 @@ function toggleTheme(){setTheme(document.documentElement.dataset.theme==='light'
     <div class="switch">
       <div><b>تسجيل المكالمات الواردة كمان</b><small>اسأل بعد المكالمات الواردة مش الصادرة بس</small></div>
       <label class="tg"><input type="checkbox" id="crmIn" onchange="NQPrefs.set('crmIn', this.checked)"><span></span></label>
+    </div>
+    <div class="switch">
+      <div><b>🎧 تنقية الصوت المتقدمة</b><small>إلغاء دوشة الغرفة والكيبورد والصدى وتثبيت مستوى صوتك — بتسمّع العميل صوتك نضيف (بتطبّق من المكالمة الجاية)</small></div>
+      <label class="tg"><input type="checkbox" id="audioPro" onchange="NQPrefs.set('audioPro', this.checked)"><span></span></label>
     </div>
   </div>
   <div style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px">
@@ -558,6 +768,8 @@ function toggleTheme(){setTheme(document.documentElement.dataset.theme==='light'
   <div class="avatar">👤</div>
   <div id="cNum" class="num"></div><div id="cName" class="who-name big"></div>
   <div id="cState" class="sub">جاري الاتصال…</div>
+  <div class="micwrap" id="micWrap"><div class="micbars" id="micBars"></div><small>🎧 تنقية الصوت شغالة — صوتك بيوصل نضيف</small></div>
+  <div class="heldchip" id="heldChip" onclick="NQPhone.swap()" title="بدّل بين المكالمتين">⏸ مكالمة معلّقة: <b id="heldNum"></b> · اضغط للتبديل</div>
   <div class="ccard" id="cCard"></div>
   <div class="spacer"></div>
   <div id="cDtmf" style="text-align:center;font-size:22px;letter-spacing:4px;min-height:28px;direction:ltr;opacity:.85"></div>
@@ -830,6 +1042,10 @@ function toggleTheme(){setTheme(document.documentElement.dataset.theme==='light'
   <button data-s="scrSettings" onclick="showSettings()"><b>⚙️</b>إعدادات</button>
 </nav>
 
+<div id="cwBar" role="alert">
+  <div class="cw-t"><div class="cw-ic">📞</div><div class="cw-n"><small>مكالمة تانية بترن عليك — الحالية شغّالة</small><b id="cwNum"></b><div class="cw-nm" id="cwName"></div></div></div>
+  <div class="cw-b"><button class="cw-acc" onclick="NQPhone.acceptWaiting()">رد وعلّق الحالية</button><button class="cw-rej" onclick="NQPhone.rejectWaiting()">رفض</button><button class="cw-ign" onclick="NQPhone.ignoreWaiting()">تجاهل</button></div>
+</div>
 <div id="toast" class="toast"></div>
 <div class="dlbar" id="dlBar"></div>
 <audio id="remoteAudio" autoplay playsinline></audio>
@@ -852,8 +1068,11 @@ function show(id) {
   const tabs = TAB_SCREENS.includes(id);
   $("tabbar").classList.toggle("on", tabs); document.body.classList.toggle("tabs", tabs);
   document.querySelectorAll("#tabbar button").forEach(b => b.classList.toggle("sel", b.dataset.s === id));
+  if (id === "scrDial") try { NQHome.render(); } catch (e) {}
 }
 function esc(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+/* نص جوه onclick="..." : بيطلع JS string literal آمن (JSON) ومتعمله escape للـ HTML — من غير كده اسم زي  x');alert(1)//  بيتنفّذ */
+function jsq(v) { return esc(JSON.stringify(String(v ?? ""))); }
 /* ===== مهام اليوم (To-Do) ===== */
 const NQTodo = {
   _it: null,
@@ -892,9 +1111,9 @@ const NQTodo = {
     const pct = total ? Math.round(done * 100 / total) : 0;
     if ($("tdProg")) { $("tdProg").textContent = `خلّصت ${done} من ${total}`; $("tdPct").textContent = pct + "%"; $("tdBar").style.width = pct + "%"; }
     if ($("tdAuto")) $("tdAuto").innerHTML = au.map(a => `<div class="logrow" style="cursor:pointer;align-items:center" onclick="${a.go}"><span style="font-size:20px">${a.n ? "⬜" : "✅"}</span><div class="info" style="flex:1;${a.n ? "" : "opacity:.55;text-decoration:line-through"}"><b>${a.t}</b><small>${a.n ? `فاضل ${a.n}${a.of ? " من " + a.of : ""}` : "خلصانة 👏"}</small></div><span style="opacity:.5">‹</span></div>`).join("");
-    if ($("tdList")) $("tdList").innerHTML = it.length ? it.map(x => `<div class="logrow" style="align-items:center"><button class="iconbtn" style="width:34px;height:34px;font-size:18px" onclick="NQTodo.act('${x.id}','toggle')">${x.done ? "✅" : "⬜"}</button>
+    if ($("tdList")) $("tdList").innerHTML = it.length ? it.map(x => `<div class="logrow" style="align-items:center"><button class="iconbtn" style="width:34px;height:34px;font-size:18px" onclick="NQTodo.act(${jsq(x.id)},'toggle')">${x.done ? "✅" : "⬜"}</button>
       <div class="info" style="flex:1;min-width:0;${x.done ? "opacity:.55;text-decoration:line-through" : ""}"><b style="white-space:normal">${esc(x.text)}</b><small>${x.time ? "⏰ " + esc(x.time) : ""}${x.carried ? " · 🔁 من امبارح" : ""}</small></div>
-      <button class="iconbtn" style="width:30px;height:30px;font-size:13px;opacity:.6" onclick="NQTodo.act('${x.id}','del')" title="امسح">✕</button></div>`).join("") : `<div class="muted" style="padding:10px 4px;font-size:13px">لسه مفيش مهام — اكتب أول مهمة فوق ✍️</div>`;
+      <button class="iconbtn" style="width:30px;height:30px;font-size:13px;opacity:.6" onclick="NQTodo.act(${jsq(x.id)},'del')" title="امسح">✕</button></div>`).join("") : `<div class="muted" style="padding:10px 4px;font-size:13px">لسه مفيش مهام — اكتب أول مهمة فوق ✍️</div>`;
     const left = it.filter(x => !x.done).length + au.filter(a => a.n).length;
     const b = $("todoBadge"); if (b) { b.textContent = left || ""; b.style.display = left ? "" : "none"; }
   },
@@ -919,13 +1138,13 @@ const NQMe = {
   show(retried) {
     const m = (NQInbox.data && NQInbox.data.me) || {};
     const ext = m.ext || NQPhone.ext || "—";
-    const row = (k, v, copy) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line,#e5e7eb)"><span style="opacity:.7">${k}</span><b class="ltr" style="direction:ltr">${v || "—"}</b>${copy && v ? `<button class="iconbtn" style="width:32px;height:32px;font-size:14px" onclick="navigator.clipboard&&navigator.clipboard.writeText('${v}');toast('اتنسخ ✓')">📋</button>` : ""}</div>`;
+    const row = (k, v, copy) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line,#e5e7eb)"><span style="opacity:.7">${k}</span><b class="ltr" style="direction:ltr">${esc(v || "—")}</b>${copy && v ? `<button class="iconbtn" style="width:32px;height:32px;font-size:14px" onclick="navigator.clipboard&&navigator.clipboard.writeText(${jsq(v)});toast('اتنسخ ✓')">📋</button>` : ""}</div>`;
     const dev = m.device ? `جهاز ${m.device} · بورت ${m.port}` : "";
     let o = document.getElementById("meSheet");
     if (!o) { o = document.createElement("div"); o.id = "meSheet"; o.onclick = e => { if (e.target === o) o.remove(); };
       o.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9999;display:flex;align-items:flex-end;justify-content:center"; document.body.appendChild(o); }
     o.innerHTML = `<div style="background:var(--card,#fff);color:inherit;width:100%;max-width:440px;border-radius:18px 18px 0 0;padding:18px 18px 24px">
-      <div style="font-weight:700;font-size:17px;margin-bottom:6px">📇 بياناتي${m.name ? " — " + m.name : ""}</div>
+      <div style="font-weight:700;font-size:17px;margin-bottom:6px">📇 بياناتي${m.name ? " — " + esc(m.name) : ""}</div>
       ${row("التحويلة", ext, true)}${row("رقم الشريحة (اللي بيظهر للعميل)", m.sim, true)}${row("الجهاز", dev)}${m.imei ? row("IMEI", m.imei, true) : ""}${m.imsi ? row("IMSI", m.imsi, true) : ""}
       ${m.device ? `<div style="margin-top:10px;font-size:13px;color:${m.deviceUp ? "#17803d" : "#b91c1c"}">${m.deviceUp ? "🟢 الجهاز متصل بالسنترال" : "🔴 الجهاز فاصل — اتصل من شريحتك لحد ما يرجع"}</div>` : ""}
       ${!m.sim ? `<div style="margin-top:10px;font-size:13px;opacity:.7">رقم الشريحة لسه مش متسجّل — المدير يضيفه من شاشة الموظفين</div>` : ""}
@@ -964,7 +1183,7 @@ const NQDir = {
     const list = this.people.filter(p => /^\d+$/.test(p.ext) && (!q || (p.name || "").toLowerCase().includes(q) || p.ext.includes(q)))
       .sort((a, b) => (ord[a.state] ?? 3) - (ord[b.state] ?? 3) || (+a.ext - +b.ext));
     l.innerHTML = list.map(p => { const [c, t] = this.ST[p.state] || this.ST.off;
-      return `<div class="dir-row" onclick="NQDir.call('${p.ext}')"><div class="av">${esc((p.name || p.ext).trim().charAt(0).toUpperCase())}</div>
+      return `<div class="dir-row" onclick="NQDir.call(${jsq(p.ext)})"><div class="av">${esc((p.name || p.ext).trim().charAt(0).toUpperCase())}</div>
         <div style="flex:1;min-width:0"><div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.name || "تحويلة " + p.ext)}</div>
         <div style="font-size:12.5px;opacity:.75"><span class="dot" style="background:${c}"></span>${t}</div></div>
         <b style="direction:ltr;font-size:17px">${esc(p.ext)}</b><span style="font-size:20px">📞</span></div>`; }).join("")
@@ -1036,6 +1255,89 @@ const NQPrefs = {
   get(k, d) { return store.get("nq_pref_" + k, d); },
   set(k, v) { store.set("nq_pref_" + k, v); }
 };
+
+/* ---------- تنقية الصوت: إلغاء دوشة + صدى + AGC + بوابة ضوضاء تكيّفية ---------- */
+const NQAudio = {
+  last: null,
+  cons: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1,
+          googEchoCancellation: true, googNoiseSuppression: true, googAutoGainControl: true, googHighpassFilter: true, googTypingNoiseDetection: true },
+  on() { return NQPrefs.get("audioPro", !IS_APP); },
+  _code: "class G extends AudioWorkletProcessor{constructor(){super();this.f=.004;this.g=0;this.h=0}" +
+    "process(i,o){const a=i[0]&&i[0][0],b=o[0][0];if(!a)return true;let s=0;for(let k=0;k<a.length;k++)s+=a[k]*a[k];const r=Math.sqrt(s/a.length);" +
+    "if(r<this.f)this.f+=(r-this.f)*.2;else this.f=Math.min(this.f+(r-this.f)*.0015,.02);" +
+    "const th=Math.max(this.f*2.6,.008);let t;if(r>th){this.h=60;t=1}else if(this.h>0){this.h--;t=1}else t=.06;" +
+    "const g0=this.g;this.g+=(t-this.g)*(t>this.g?.5:.03);const n=a.length;for(let k=0;k<n;k++)b[k]=a[k]*(g0+(this.g-g0)*k/n);return true}}registerProcessor('nq-gate',G)",
+  _meter(an) {
+    const box = $("micBars"); if (!box) return;
+    if (!box.children.length) for (let i = 0; i < 24; i++) box.appendChild(document.createElement("i"));
+    const buf = new Uint8Array(an.frequencyBinCount); clearInterval(this.mt); $("micWrap").classList.add("on");
+    this.mt = setInterval(() => { an.getByteFrequencyData(buf); const n = box.children.length;
+      for (let i = 0; i < n; i++) { const v = buf[Math.floor(i * 1.6) + 2] / 255; box.children[i].style.height = Math.max(4, Math.round(v * 30)) + "px"; } }, 80);
+  },
+  async media() {
+    const base = { mediaConstraints: { audio: this.cons, video: false } };
+    this.last = null;
+    if (!this.on() || !window.AudioWorklet || !navigator.mediaDevices) return base;
+    let ctx = null, raw = null;
+    try {
+      raw = await navigator.mediaDevices.getUserMedia({ audio: this.cons, video: false });
+      ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000, latencyHint: "interactive" });
+      const url = URL.createObjectURL(new Blob([this._code], { type: "application/javascript" }));
+      await ctx.audioWorklet.addModule(url); URL.revokeObjectURL(url);
+      const src = ctx.createMediaStreamSource(raw);
+      const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 90; hp.Q.value = .7;
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 7600; lp.Q.value = .7;
+      const gate = new AudioWorkletNode(ctx, "nq-gate");
+      const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -26; comp.knee.value = 18; comp.ratio.value = 3; comp.attack.value = .005; comp.release.value = .2;
+      const mk = ctx.createGain(); mk.gain.value = 1.25;
+      const dst = ctx.createMediaStreamDestination();
+      const an = ctx.createAnalyser(); an.fftSize = 256; mk.connect(an);
+      src.connect(hp); hp.connect(lp); lp.connect(gate); gate.connect(comp); comp.connect(mk); mk.connect(dst);
+      this.an = an; this._meter(an);
+      this.last = () => { try { raw.getTracks().forEach(t => t.stop()); } catch (e) {} try { ctx.close(); } catch (e) {}
+        if (this.an === an) { this.an = null; clearInterval(this.mt); try { $("micWrap").classList.remove("on"); } catch (e) {} } };
+      return { mediaStream: dst.stream };
+    } catch (e) {
+      try { raw && raw.getTracks().forEach(t => t.stop()); } catch (x) {} try { ctx && ctx.close(); } catch (x) {}
+      this.last = null; return base;
+    }
+  }
+};
+
+/* ---------- لوحتي: آخر المكالمات وإحصائيات اليوم (على الشاشات الواسعة بس) ---------- */
+const NQHome = {
+  fmt(sec) { const m = Math.floor(sec / 60); return m >= 60 ? Math.floor(m / 60) + "س " + (m % 60) + "د" : m + ":" + String(sec % 60).padStart(2, "0"); },
+  ago(iso) { const d = (Date.now() - new Date(iso)) / 1000; if (d < 60) return "دلوقتي"; if (d < 3600) return "قبل " + Math.floor(d / 60) + " د"; if (d < 86400) return "قبل " + Math.floor(d / 3600) + " س"; return "قبل " + Math.floor(d / 86400) + " يوم"; },
+  dial(n) { show("scrDial"); $("dialErr").textContent = ""; $("dialNum").textContent = n; NQPhone.call(n); },
+  fill(n) { $("dialNum").textContent = n; },
+  render() {
+    const el = $("homePanel"); if (!el) return;
+    const all = NQHistory.all().filter(h => !NQPhone.ext || !h.ext || h.ext === NQPhone.ext);
+    const today = new Date().toDateString(), td = all.filter(h => new Date(h.started).toDateString() === today);
+    const ans = td.filter(h => h.answered), talk = ans.reduce((a, h) => a + (h.duration || 0), 0);
+    const out = td.filter(h => h.direction === "out").length, miss = td.filter(h => h.direction === "in" && !h.answered).length;
+    const goal = +NQPrefs.get("dailyGoal", 0) || 0, pct = goal ? Math.min(100, Math.round(out / goal * 100)) : 0, C = 2 * Math.PI * 44;
+    const who = (store.get("nq_user", {}) || {}).name || "";
+    const hr = new Date().getHours(), hi = hr < 12 ? "صباح الخير" : hr < 18 ? "مساء الخير" : "مساء النور";
+    const recent = all.slice(-8).reverse();
+    const freq = {}; all.forEach(h => { if (h.number) { const f = freq[h.number] || (freq[h.number] = { n: h.number, c: 0, name: "" }); f.c++; if (h.name) f.name = h.name; } });
+    const top = Object.values(freq).sort((a, b) => b.c - a.c).slice(0, 5);
+    const ic = h => h.direction === "in" ? (h.answered ? "in" : "miss") : "out";
+    const SV = { in: '<path d="M20 4L9 15M9 8v7h7"/>', out: '<path d="M4 20L15 9M8 9h7v7"/>', miss: '<path d="M4 4l11 11M15 8v7H8"/>' };
+    el.innerHTML = `
+      <div class="hp-hero"><div><small>${hi}</small><b>${esc(who.split(" ")[0] || "أهلًا")}</b><span>${new Date().toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" })}</span></div>
+        <div class="hp-ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="bg"/><circle cx="50" cy="50" r="44" class="fg" style="stroke-dasharray:${(C * pct / 100).toFixed(1)} ${C.toFixed(1)}"/></svg>
+          <div>${goal ? `<b>${pct}%</b><small>${out}/${goal}</small>` : `<b>${out}</b><small>صادرة</small>`}</div></div></div>
+      <div class="hp-stats"><div><b>${td.length}</b><small>مكالمات اليوم</small></div><div><b>${ans.length}</b><small>اتردّ عليها</small></div><div><b>${NQHome.fmt(talk)}</b><small>وقت الكلام</small></div><div class="${miss ? "warn" : ""}"><b>${miss}</b><small>فايتة</small></div></div>
+      ${top.length ? `<div class="hp-h">الأكتر اتصالًا</div><div class="hp-top">${top.map(f => `<button onclick="NQHome.dial(${jsq(f.n)})" title="${esc(f.n)}"><i>${esc((f.name || f.n).trim().charAt(0))}</i><span>${esc(f.name || f.n)}</span><small>${f.c}×</small></button>`).join("")}</div>` : ""}
+      <div class="hp-h">آخر المكالمات</div>
+      <div class="hp-list">${recent.length ? recent.map(h => `<div class="hp-row" onclick="NQHome.fill(${jsq(h.number)})"><span class="hp-ic ${ic(h)}"><svg viewBox="0 0 24 24">${SV[ic(h)]}</svg></span>
+        <div><b>${esc(h.name || h.number)}</b><small>${h.name ? `<bdi dir="ltr">${esc(h.number)}</bdi> · ` : ""}${NQHome.ago(h.started)}${h.answered ? " · " + NQHome.fmt(h.duration || 0) : h.direction === "in" ? " · فايتة" : " · محدّش رد"}</small></div>
+        <button onclick="event.stopPropagation();NQHome.dial(${jsq(h.number)})" aria-label="اتصل">☎</button></div>`).join("") : `<div class="hp-empty">أول ما تتكلم هتلاقي مكالماتك هنا</div>`}</div>`;
+  }
+};
+setInterval(() => { try { if ($("scrDial").classList.contains("on")) NQHome.render(); } catch (e) {} }, 30000);
+setTimeout(() => { try { NQHome.render(); } catch (e) {} }, 1500); window.addEventListener("load", () => setTimeout(() => { try { NQHome.render(); } catch (e) {} }, 800));
 
 /* ---------- keypads ---------- */
 const KEYS = [["1",""],["2","ABC"],["3","DEF"],["4","GHI"],["5","JKL"],["6","MNO"],["7","PQRS"],["8","TUV"],["9","WXYZ"],["*",""],["0","+"],["#",""]];
@@ -1197,7 +1499,7 @@ window.onContactPicked = function (name, number) {
 function toggleCallPad() { $("callPad").classList.toggle("on"); $("cPad").classList.toggle("on"); }
 function showSettings() {
   try { NQSim.refresh(); } catch (e) {}
-  $("crmMode").checked = NQPrefs.get("crm", true);
+  $("crmMode").checked = NQPrefs.get("crm", true); try { $("audioPro").checked = NQPrefs.get("audioPro", !IS_APP); } catch (e) {}
   $("crmIn").checked = NQPrefs.get("crmIn", true);
   $("callVia").value = NQPrefs.get("callVia", "ask");
   $("sGoal").value = NQPrefs.get("dailyGoal", 0) || "";
@@ -1339,13 +1641,72 @@ const NQPhone = {
     if (window.Android) Android.onCallStateChanged(true); iosCall(true);
     const out = pbxNumber(number);
     if (out !== number) toast(`📞 بيتصل على ${out} (رقم مصري من الشريحة السعودي)`);
-    this.ua.call(`sip:${out}@${CONFIG.domain}`, { mediaConstraints: { audio: true, video: false }, pcConfig: { iceServers: CONFIG.iceServers } });
+    NQAudio.media().then(m => this.ua.call(`sip:${out}@${CONFIG.domain}`, { ...m, pcConfig: { iceServers: CONFIG.iceServers } }));
   },
 
   answer() {
     if (!this.session) return;
     if (window.Android) Android.onCallStateChanged(true); else NQWeb.stopRing(); iosCall(true);
-    this.session.answer({ mediaConstraints: { audio: true, video: false }, pcConfig: { iceServers: CONFIG.iceServers } });
+    const s = this.session;
+    NQAudio.media().then(m => { s._nqRel = NQAudio.last; NQAudio.last = null; if (s.isEnded()) { try { s._nqRel && s._nqRel(); } catch (e) {} return; } s.answer({ ...m, pcConfig: { iceServers: CONFIG.iceServers } }); });
+  },
+
+  /* ===== انتظار المكالمات: مكالمة جاية وأنت في مكالمة ← مانقفلش الحالية، تختار ترد وتعلّق الأولى ===== */
+  _peerOf(s) {
+    const u = String(s.remote_identity.uri.user || ""), dn = String(s.remote_identity.display_name || "").replace(/[\s"]/g, "");
+    return /^\+?\d{3,}$/.test(u) ? u : (/^\+?\d{6,}$/.test(dn) ? dn : u);
+  },
+  _waitingCall(s) {
+    this.waiting = s; const peer = this._peerOf(s); s._nqW = { peer, started: new Date() };
+    $("cwNum").textContent = peer; $("cwName").textContent = ""; $("cwBar").classList.add("on");
+    NQWho.show(peer, "cwName").then(v => { if (v && v.name) { s._nqW.name = v.name; $("cwName").textContent = "👤 " + v.name; } });
+    NQWeb.waitTone(true); try { if (window.NQDesk) NQDesk.ring(peer); } catch (e) {}
+    const early = ev => {
+      if (s._nqAcc) return;
+      if (this.waiting === s) { this.waiting = null; $("cwBar").classList.remove("on"); NQWeb.waitTone(false); }
+      NQHistory.add({ number: peer, direction: "in", started: s._nqW.started.toISOString(), answered: false, duration: 0, cause: ev && ev.cause, name: s._nqW.name || "" });
+    };
+    s.on("ended", early); s.on("failed", early);
+  },
+  ignoreWaiting() { $("cwBar").classList.remove("on"); NQWeb.waitTone(false); },
+  rejectWaiting() { const w = this.waiting; if (!w) return; $("cwBar").classList.remove("on"); NQWeb.waitTone(false); try { w.terminate({ status_code: 486 }); } catch (e) {} },
+  _stash(c) { c._nq = { peer: this.peer, direction: this.direction, callStart: this.callStart, started: this.started, callName: this.callName, muted: this.muted }; clearInterval(this.timer); },
+  _updHeld() { const h = this.held; try { $("heldChip").classList.toggle("on", !!h); if (h) $("heldNum").textContent = (h._nq && (h._nq.callName || h._nq.peer)) || ""; } catch (e) {} },
+  _tick() {
+    clearInterval(this.timer); if (!this.callStart) return;
+    const f = () => { const t = Math.floor((Date.now() - this.callStart) / 1000); $("cState").textContent = `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; };
+    f(); this.timer = setInterval(f, 500);
+  },
+  acceptWaiting() {
+    const w = this.waiting, cur = this.session; if (!w) return;
+    if (!cur || cur.isEnded()) { this.waiting = null; $("cwBar").classList.remove("on"); NQWeb.waitTone(false); return; }
+    w._nqAcc = true; this.waiting = null; $("cwBar").classList.remove("on"); NQWeb.waitTone(false);
+    this._stash(cur); try { cur.hold(); } catch (e) {} this.held = cur;
+    this.session = w; this.direction = "in"; this.peer = w._nqW.peer; this.callName = w._nqW.name || ""; this.started = new Date(); this.callStart = null; this.muted = false;
+    try { $("cMute").classList.remove("on"); $("cMute").lastChild.textContent = "كتم"; } catch (e) {}
+    $("cNum").textContent = this.peer; $("cName").innerHTML = this.callName ? "👤 " + esc(this.callName) : ""; $("cState").textContent = "بيتوصّل…"; $("cCard").innerHTML = "";
+    this._updHeld(); this._wire(w);
+    NQAudio.media().then(m => { w._nqRel = NQAudio.last; NQAudio.last = null; if (w.isEnded()) { try { w._nqRel && w._nqRel(); } catch (e) {} return; } w.answer({ ...m, pcConfig: { iceServers: CONFIG.iceServers } }); });
+  },
+  _restore(h) {
+    const q = h._nq || {}; this.session = h; this.peer = q.peer; this.direction = q.direction; this.callStart = q.callStart; this.started = q.started; this.callName = q.callName || ""; this.muted = !!q.muted;
+    try { h.unhold(); } catch (e) {}
+    try { const pc = h.connection, tr = pc.getReceivers().map(r => r.track).filter(Boolean); if (tr.length) $("remoteAudio").srcObject = new MediaStream(tr); } catch (e) {}
+    $("cNum").textContent = this.peer; $("cName").innerHTML = this.callName ? "👤 " + esc(this.callName) : "";
+    try { $("cMute").classList.toggle("on", this.muted); $("cMute").lastChild.textContent = this.muted ? "المايك مقفول" : "كتم"; } catch (e) {}
+    this._tick(); this._updHeld(); show("scrCall");
+    if (window.Android) Android.onCallStateChanged(true); iosCall(true);
+  },
+  swap() {
+    const cur = this.session, h = this.held; if (!cur || !h || h.isEnded()) return;
+    this._stash(cur); try { cur.hold(); } catch (e) {}
+    this.held = cur; this._restore(h);
+  },
+  _sideEnd(s, ev) {
+    const q = s._nq || {};
+    if (this.held === s) { this.held = null; this._updHeld(); toast("المكالمة المعلّقة اتقفلت"); }
+    NQHistory.add({ number: q.peer, direction: q.direction, started: (q.started || new Date()).toISOString(), answered: !!q.callStart,
+      duration: q.callStart ? Math.round((Date.now() - q.callStart) / 1000) : 0, cause: ev && ev.cause, name: q.callName || "" });
   },
 
   hangup() { this._userHang = true; if (!window.Android) NQWeb.stopRing(); if (this.session) try { this.session.terminate(); } catch (e) {} },
@@ -1444,10 +1805,12 @@ const NQPhone = {
   /* ---- internal ---- */
   _onSession(e) {
     const s = e.session;
-    // مكالمة تانية وانت في مكالمة (سنترال أو شريحة): متقاطعش اللي معاك — المتصل ياخد مشغول وتتسجل عندك
+    // مكالمة تانية وانت في مكالمة (سنترال أو شريحة): اللي معاك عمره ما يتقطع.
+    // الافتراضي: المتصل ياخد مشغول وتتسجل عندك. «انتظار المكالمات» (من الإعدادات) = تظهرلك وتختار
     let simBusy = false;
     try { simBusy = e.originator === "remote" && !!(window.Android && Android.inSimCall && Android.inSimCall()); } catch (x) {}
     if ((this.session && !this._clearStale()) || simBusy) {
+      if (e.originator === "remote" && !simBusy && NQPrefs.get("callWaiting", false) && this.callStart && !this.waiting && !this.held) return this._waitingCall(s);
       if (e.originator === "remote") {
         let who = "";
         try { const ru = s.remote_identity, d = String(ru.display_name || "").replace(/[\s"]/g, ""), uu = String(ru.uri.user || ""); who = /^\+?\d{3,}$/.test(uu) ? uu : (/^\+?\d{6,}$/.test(d) ? d : uu); } catch (x) {}
@@ -1456,7 +1819,7 @@ const NQPhone = {
       } else { try { s.terminate({ status_code: 486 }); } catch (x) {} }
       return;
     }
-    this.session = s;
+    this.session = s; if (NQAudio.last) { s._nqRel = NQAudio.last; NQAudio.last = null; }
     this.direction = e.originator === "remote" ? "in" : "out";
     // الجيتواي ساعات بيبعت اسم حسابه (dinastar1) مكان الرقم والرقم الحقيقي في اسم العرض
     const u = String(s.remote_identity.uri.user || ""), dn = String(s.remote_identity.display_name || "").replace(/[\s"]/g, "");
@@ -1481,6 +1844,10 @@ const NQPhone = {
       show("scrCall");
     }
 
+    this._wire(s);
+  },
+
+  _wire(s) {
     // اللابتوب فيه كروت شبكة كتير (VPN، Hyper-V…) وتجميع ICE ممكن يعلّق دقيقة —
     // نبعت المكالمة بعد أول ثانية من آخر candidate بدل ما نستنى للآخر
     // وحد أقصى ثانية ونص من أول candidate — عشان المكالمة ماتقعدش ساكتة من غير جرس
@@ -1502,6 +1869,8 @@ const NQPhone = {
       }, 500);
     });
     const end = (ev) => {
+      try { s._nqRel && s._nqRel(); } catch (e) {}
+      if (this.session !== s) { this._sideEnd(s, ev); return; }
       clearInterval(this.timer);
       const info = {
         number: this.peer, direction: this.direction, started: this.started.toISOString(),
@@ -1528,6 +1897,8 @@ const NQPhone = {
           try { if (window.Android && Android.toast) Android.toast(st.icon + " " + st.t); } catch (e) {}
         }
       }
+      if (this.held && !this.held.isEnded()) { const h = this.held; this.held = null; this._restore(h); toast("رجعت للمكالمة المعلّقة"); return; }
+      this.held = null; this._updHeld();
       if (!NQNotes.maybeAsk(info)) { show("scrDial"); NQDialer.after(); }
     };
     s.on("ended", end); s.on("failed", end);
@@ -1541,7 +1912,7 @@ const NQPhone = {
     if (!nm && !this._nmAsk) { this._nmAsk = true;   // اسم الموظف من السيرفر (مرة واحدة)
       NQFiles.api("/people").then(r => r.json()).then(j => { if (j.meName) { store.set("nq_myname", j.meName); this._reg(on); } }).catch(() => {}); }
     if (this.simOnly) { $("regDot").classList.remove("off"); $("whoExt").textContent = nm || ("كود " + this.ext); $("whoSt").textContent = "📱 بيتصل من شريحته"; return; }
-    $("whoExt").innerHTML = "تحويلة " + esc(this.ext) + (nm ? ` <span style="font-weight:600;color:var(--pri)">· ${esc(nm)}</span>` : "");
+    $("whoExt").innerHTML = nm ? `<span style="font-weight:600;color:var(--pri)">${esc(nm)}</span>` : "تحويلة " + esc(this.ext);
     $("whoSt").textContent = on ? "متصل بالسنترال" : "غير متصل بالسنترال — بيحاول تاني…";
   }
 };
@@ -1873,7 +2244,16 @@ const NQWeb = {
     try { if (Notification.permission === "granted" && document.hidden) { this.note = new Notification("📞 مكالمة واردة", { body: num, requireInteraction: true }); this.note.onclick = () => { window.focus(); this.note.close(); }; } } catch (e) {}
     document.title = "📞 " + num;
   },
-  stopRing() { try { NQTone.stop(); } catch (e) {} try { this.note && this.note.close(); } catch (e) {} document.title = "NQ Phone"; },
+  waitTone(on) {
+    clearInterval(this.wt); this.wt = null; if (!on) return;
+    try {
+      this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
+      const b = () => [0, .28].forEach(d => { const o = this.ctx.createOscillator(), g = this.ctx.createGain(); o.frequency.value = 880; g.gain.value = .07;
+        o.connect(g); g.connect(this.ctx.destination); o.start(this.ctx.currentTime + d); o.stop(this.ctx.currentTime + d + .15); });
+      b(); this.wt = setInterval(b, 3500);
+    } catch (e) {}
+  },
+  stopRing() { clearInterval(this.timer); this.timer = null; try { NQTone.stop(); } catch (e) {} try { this.note && this.note.close(); } catch (e) {} document.title = "NQ Phone"; },
   rec: null,
   dictate() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1957,7 +2337,7 @@ const NQPerf = {
           let sub = "";
           if (d) sub = e && e.after != null ? `خلّصته ${ago(d)} · تقييم مكالماتك من ساعتها <b>${e.after}</b>${e.before != null ? ` (قبلها ${e.before}) <b class="${e.delta >= 0 ? "up" : "down"}">${e.delta >= 0 ? "▲ +" : "▼ "}${e.delta}</b>` : ""} · ${e.n} مكالمة`
             : `خلّصته ${ago(d)} · السيستم هيقيّمك من مكالماتك الجاية`;
-          return `<label class="todo ${d ? "done" : ""}"><input type="checkbox" ${d ? "checked" : ""} onchange="NQPerf.check('${id}',this.checked,this)"><span><span class="t">${esc(a)}</span>${sub ? `<small>${sub}</small>` : ""}</span></label>`; }).join("") + `</details>`;
+          return `<label class="todo ${d ? "done" : ""}"><input type="checkbox" ${d ? "checked" : ""} onchange="NQPerf.check(${jsq(id)},this.checked,this)"><span><span class="t">${esc(a)}</span>${sub ? `<small>${sub}</small>` : ""}</span></label>`; }).join("") + `</details>`;
     }).join("");
     return h;
   },
@@ -2057,12 +2437,12 @@ const NQInbox = {
     const wait = m => m < 60 ? `${m} دقيقة` : m < 1440 ? `${Math.floor(m / 60)} ساعة` : `${Math.floor(m / 1440)} يوم`;
     box.innerHTML = `<b>📞 اتصلوا بيك ومحدش رد (${cb.length}) — رجّع الاتصال</b>` + cb.map(c => `<div class="logrow"><div class="info" style="flex:1;min-width:0"><b>${esc(c.customer || c.number)}</b>
       <small class="${c.waitMin > 60 ? "ib-late" : ""}">${c.customer ? `<span class="n">${esc(c.number)}</span> · ` : ""}اتصل ${c.missed} مرة · مستني من ${wait(c.waitMin)}${c.tries ? ` · حاولت ${c.tries} مرة ومردش` : ""}</small></div>
-      <button class="mini done" title="خلصت — اقفلها" onclick="NQInbox.done('cb','${esc(c.digits)}',this)">✓</button><button class="mini wa" onclick="NQWA.open('${esc(c.number)}','${esc(c.customer || "").replace(/'/g, "")}')">💬</button><button class="mini call" onclick="NQInbox.call('${esc(c.number)}','${esc(c.customer || "").replace(/'/g, "")}')">📞</button></div>`).join("");
+      <button class="mini done" title="خلصت — اقفلها" onclick="NQInbox.done('cb',${jsq(c.digits)},this)">✓</button><button class="mini wa" onclick="NQWA.open(${jsq(c.number)},${jsq(c.customer || "")})">💬</button><button class="mini call" onclick="NQInbox.call(${jsq(c.number)},${jsq(c.customer || "")})">📞</button></div>`).join("");
   },
   renderList() {
     const { cb, fu, ld } = this.items();
     const row = (title, sub, num, late, kind, key) => `<div class="logrow"><div class="info" style="flex:1;min-width:0"><b>${esc(title)}</b><small class="${late ? "ib-late" : ""}">${sub}</small></div>
-      <button class="mini done" title="خلصت — اقفلها" onclick="NQInbox.done('${kind}','${esc(key)}',this)">✓</button><button class="mini wa" onclick="NQWA.open('${esc(num)}','${esc(title).replace(/'/g, "")}')">💬</button><button class="mini call" onclick="NQInbox.call('${esc(num)}','${esc(title).replace(/'/g, "")}')">📞</button></div>`;
+      <button class="mini done" title="خلصت — اقفلها" onclick="NQInbox.done(${jsq(kind)},${jsq(key)},this)">✓</button><button class="mini wa" onclick="NQWA.open(${jsq(num)},${jsq(title)})">💬</button><button class="mini call" onclick="NQInbox.call(${jsq(num)},${jsq(title)})">📞</button></div>`;
     const wait = m => m < 60 ? `${m} دقيقة` : m < 1440 ? `${Math.floor(m / 60)} ساعة` : `${Math.floor(m / 1440)} يوم`;
     let h = "";
     h += `<div class="card"><b>📞 عملاء اتصلوا ومحدش رد (${cb.length})</b><div class="ib-h">رد عليهم بسرعة — بيختفوا أول ما حد يكلمهم ويردوا</div>` +
@@ -2164,7 +2544,7 @@ const NQEng = {
     show("scrEng"); this.paint(); this.load();
   },
   paint() {
-    $("engChips").innerHTML = this.list.length > 1 ? this.list.map(e => `<button class="${e.id === this.eid ? "sel" : ""}" onclick="NQEng.eid=${e.id};NQEng.paint();NQEng.load()">👷 ${esc(e.name)}</button>`).join("") : `<b style="padding:4px 2px">👷 ${esc(this.list[0].name)}</b>`;
+    $("engChips").innerHTML = this.list.length > 1 ? this.list.map(e => `<button class="${e.id === this.eid ? "sel" : ""}" onclick="NQEng.eid=JSON.parse(${jsq(JSON.stringify(e.id))});NQEng.paint();NQEng.load()">👷 ${esc(e.name)}</button>`).join("") : `<b style="padding:4px 2px">👷 ${esc(this.list[0].name)}</b>`;
     const days = ["الأحد", "الاتنين", "التلات", "الأربع", "الخميس", "الجمعة", "السبت"];
     let h = ""; for (let i = 0; i < 10; i++) { const d = new Date(Date.now() + i * 864e5), k = isoDay(d);
       h += `<button class="${k === this.date ? "sel" : ""}" onclick="NQEng.date='${k}';NQEng.paint();NQEng.load()"><small>${i === 0 ? "النهارده" : i === 1 ? "بكرة" : days[d.getDay()]}</small>${d.getDate()}/${d.getMonth() + 1}</button>`; }
@@ -2205,8 +2585,8 @@ const NQChat = {
   paint() {
     if (!this.ready) { $("chList").innerHTML = `<div style="color:var(--muted)">واتساب الشركة لسه مش متربط — كلّم المدير</div>`; return; }
     const q = $("chQ").value.trim(), L = this.items.filter(x => !q || (x.name + x.local + x.lastText).includes(q));
-    $("chList").innerHTML = L.length ? L.map(x => `<div class="ch-row" onclick="NQChat.open('${x.phone}','${esc(x.name).replace(/'/g, "")}')"><div class="av">${esc((x.name || "؟").trim()[0] || "؟")}</div>
-      <div class="mid"><b>${esc(x.name || x.local)}</b><small>${esc(x.lastText || "")}</small></div><div class="end"><span>${x.lastAt ? this.when(x.lastAt) : ""}</span>${x.unread ? `<span class="ub">${x.unread}</span>` : ""}</div></div>`).join("")
+    $("chList").innerHTML = L.length ? L.map(x => `<div class="ch-row" onclick="NQChat.open(${jsq(x.phone)},${jsq(x.name)})"><div class="av">${esc((x.name || "؟").trim()[0] || "؟")}</div>
+      <div class="mid"><b>${x.optedOut ? "🚫 " : ""}${esc(x.name || x.local)}</b><small>${esc(x.lastText || "")}</small></div><div class="end"><span>${x.lastAt ? this.when(x.lastAt) : ""}</span>${x.unread ? `<span class="ub">${x.unread}</span>` : ""}</div></div>`).join("")
       : `<div style="color:var(--muted);padding:8px">مفيش محادثات لسه — دوس "＋ جديد" أو 💬 جنب أي مكالمة</div>`;
     const n = this.items.reduce((a, x) => a + (x.unread || 0), 0); $("waBadge").textContent = n || "";
   },
@@ -2257,6 +2637,7 @@ const NQChat = {
     const box = $("chTpl"); if (open) { box.hidden = true; return; }
     if (!box.hidden && box.dataset.for === this.cur) return;
     box.dataset.for = this.cur; box.hidden = false;
+    if (this.conv && this.conv.optedOut) { box.innerHTML = `<b>🚫 العميل طلب إيقاف الرسايل</b><br>بعت «إيقاف» — مينفعش نبعتله قوالب. لو هو بعتلك تاني تقدر ترد عليه عادي.`; return; }
     const me = (store.get("nq_user", null) || {}).name || "";
     const T = this.tpls || [];
     box.innerHTML = `<b>⏳ العميل مابعتش من أكتر من 24 ساعة</b><br>واتساب بيسمح تبدأ برسالة من القوالب المعتمدة بس — أول ما يرد تقدر تكتب عادي.` +
@@ -2344,6 +2725,7 @@ const NQHistory = {
     h.push({ ...info, ext: NQPhone.ext });
     store.set("nq_history", h.slice(-5000));
     if (info.answered) NQTargets.markCalled(info.number, info.started);
+    try { NQHome.render(); } catch (e) {}
     setTimeout(() => NQTargets.sync(), 8000);   // السيرفر بيحسب "اتكلّم" من سجل السنترال
   },
   attachNote(n) {
@@ -2489,7 +2871,7 @@ const NQQR = {
     this.show(r); this.hist();
   },
   show(r) {
-    const b = (lbl, js, cls = "btn o") => `<button class="${cls}" style="flex:1;min-width:120px" onclick="${js}">${lbl}</button>`, q = x => JSON.stringify(x).replace(/"/g, "&quot;");
+    const b = (lbl, js, cls = "btn o") => `<button class="${cls}" style="flex:1;min-width:120px" onclick="${js}">${lbl}</button>`, q = x => jsq(x);
     let main = "", acts = "";
     if (r.kind === "phone") {
       main = `<div style="font-size:26px;font-weight:700;direction:ltr;text-align:center">${esc(r.phone)}</div>${r.name ? `<div style="text-align:center">👤 ${esc(r.name)}</div>` : ""}`;
@@ -2860,7 +3242,7 @@ const NQFiles = {
     } catch (e) { if (/التحويلة/.test(e.message)) this.prog("⚠️ " + e.message, true); }
   },
   renderTo() {
-    const btn = (id, label, sub = "") => `<button data-to="${id}" class="${this.to === id ? "sel" : ""}" onclick="NQFiles.pick_to('${id}')">${label}${sub ? `<small>${sub}</small>` : ""}</button>`;
+    const btn = (id, label, sub = "") => `<button data-to="${id}" class="${this.to === id ? "sel" : ""}" onclick="NQFiles.pick_to(${jsq(id)})">${label}${sub ? `<small>${sub}</small>` : ""}</button>`;
     let h = "";
     if (this.creds().ext) {
       h += this.people.map(p => btn(p.ext, "👤 " + esc(p.name || p.ext), p.name ? p.ext : "")).join("");
@@ -2897,8 +3279,8 @@ const NQFiles = {
   },
   done(ok, links) {
     this.prog(`✔ اتبعت ${ok} ${ok > 1 ? "ملفات" : "ملف"}` + links.map(l => `<div class="fmsg" style="direction:ltr">${esc(l)}</div>
-      <div style="display:flex;gap:8px;margin-top:6px"><button class="btn light" style="flex:1" onclick="NQFiles.copy('${esc(l)}')">📋 نسخ اللينك</button>
-      ${IS_APP ? `<button class="btn" style="flex:1" onclick="Android.shareText('${esc(l)}')">📲 مشاركة</button>` : ""}</div>`).join(""));
+      <div style="display:flex;gap:8px;margin-top:6px"><button class="btn light" style="flex:1" onclick="NQFiles.copy(${jsq(l)})">📋 نسخ اللينك</button>
+      ${IS_APP ? `<button class="btn" style="flex:1" onclick="Android.shareText(${jsq(l)})">📲 مشاركة</button>` : ""}</div>`).join(""));
     this.refresh();
   },
   copy(t) { try { navigator.clipboard.writeText(t); toast("اتنسخ ✓"); } catch (e) { prompt("انسخ:", t); } },
@@ -2926,11 +3308,11 @@ const NQFiles = {
       const when = new Date(f.created).toLocaleString("ar-EG", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
       const acts = f.kind === "text"
         ? `<button onclick="NQFiles.copy(${esc(JSON.stringify(f.text))})">📋</button>`
-        : `<button title="فتح" onclick="NQFiles.get('${f.id}','open')">👁</button><button title="مشاركة" onclick="NQFiles.get('${f.id}','share')">📲</button>`;
+        : `<button title="فتح" onclick="NQFiles.get(${jsq(f.id)},'open')">👁</button><button title="مشاركة" onclick="NQFiles.get(${jsq(f.id)},'share')">📲</button>`;
       return `<div class="fitem ${which === "inbox" && !f.seen ? "new" : ""}"><div class="ic">${this.icon(f)}</div>
         <div class="t"><b>${esc(f.name)}</b><small>${who} · ${when}${f.kind !== "text" ? " · " + fmtSize(f.size) : ""}</small>
-        ${f.kind === "text" ? `<div class="fmsg">${esc(f.text)}</div>` : ""}${f.link ? `<div class="fmsg" style="direction:ltr;font-size:12px" onclick="NQFiles.copy('${f.link}')">🔗 ${f.link}</div>` : ""}</div>
-        <div class="acts2">${acts}${which === "sent" ? `<button title="مسح" onclick="NQFiles.del('${f.id}')">🗑</button>` : ""}</div></div>`;
+        ${f.kind === "text" ? `<div class="fmsg">${esc(f.text)}</div>` : ""}${f.link ? `<div class="fmsg" style="direction:ltr;font-size:12px" onclick="NQFiles.copy(${jsq(f.link)})">🔗 ${esc(f.link)}</div>` : ""}</div>
+        <div class="acts2">${acts}${which === "sent" ? `<button title="مسح" onclick="NQFiles.del(${jsq(f.id)})">🗑</button>` : ""}</div></div>`;
     }).join("") : `<div class="muted" style="padding:30px;text-align:center">${which === "inbox" ? "مفيش ملفات جاتلك" : "لسه مبعتش حاجة"}</div>`;
   },
   async get(id, mode) {
@@ -2978,7 +3360,7 @@ window.onLocalIncoming = r => toast(`📥 ${r.from} بيبعتلك ${r.files.len
 window.onLocalReceived = r => {
   toast(`✔ وصل ${r.name} من ${r.from}`);
   const h = `<div class="fitem new"><div class="ic">📶</div><div class="t"><b>${esc(r.name)}</b><small>من ${esc(r.from)} على الواي فاي · التنزيلات/NQ</small></div>
-    <div class="acts2"><button onclick="Android.openUri('${r.uri}','${r.mime}')">👁</button><button onclick="Android.shareUriStr('${r.uri}','${r.mime}')">📲</button></div></div>`;
+    <div class="acts2"><button onclick="Android.openUri(${jsq(r.uri)},${jsq(r.mime)})">👁</button><button onclick="Android.shareUriStr(${jsq(r.uri)},${jsq(r.mime)})">📲</button></div></div>`;
   $("fInbox").insertAdjacentHTML("afterbegin", h);
 };
 window.onScanDone = r => {
@@ -3011,6 +3393,7 @@ NQSettings.apply(NQSettings.load());
   if (IS_APP && Android.setCreds && s && s.ext) Android.setCreds(NQSettings.load().host, s.ext, s.password);
   if ($("simUp")) { $("simUp").checked = !!NQPrefs.get("simUpload", false); if ($("simUp").checked) NQSim.cfg(true); NQSim.refresh(); }
   try { NQTone.render(); } catch (e) {}
+  try { $("cwPref").checked = !!NQPrefs.get("callWaiting", false); } catch (e) {}
 })();
 window.NQPhone = NQPhone;
 </script>
