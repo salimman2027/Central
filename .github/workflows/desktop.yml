@@ -16,7 +16,7 @@ jobs:
         working-directory: desktop
         run: |
           npm install --no-audit --no-fund
-          npm run dist
+          npm run build
       - uses: actions/upload-artifact@v4
         with: { name: nq-phone-windows, path: "desktop/dist/*.exe" }
       - name: Publish to release "latest"
