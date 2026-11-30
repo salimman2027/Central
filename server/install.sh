@@ -624,7 +624,8 @@ chmod 755 /usr/local/bin/nq-callwaiting
 cat > /usr/local/bin/nq-ios <<'NQIOS'
 #!/bin/bash
 # sudo nq-ios on 105 106   -> التحويلات دي ترن على الآيفون حتى لو التطبيق مقفول
-# sudo nq-ios off 105      -> ترجع زي الأول
+# sudo nq-ios on all       -> كل التحويلات
+# sudo nq-ios off 105      -> ترجع زي الأول (off all = الكل)
 # sudo nq-ios              -> مين متفعّل + الأجهزة المسجلة + آخر الإشعارات
 set -e
 MODE="${1:-show}"; shift || true
@@ -641,6 +642,8 @@ if [[ "$MODE" == show ]]; then
 fi
 [[ "$MODE" == on || "$MODE" == off ]] && [[ $# -gt 0 ]] || { echo "الاستخدام: sudo nq-ios on|off 105 [106 ...]"; exit 1; }
 asterisk -rx "module show like func_curl" | grep -q func_curl || { echo "✖ موديول func_curl مش شغال في السنترال"; exit 1; }
+# all = كل التحويلات (اللي مالهاش آيفون متسجّل بترن على طول زي الأول)
+[[ "$1" == all ]] && set -- $(SQL "SELECT id FROM devices WHERE tech='pjsip' AND (dial=CONCAT('PJSIP/',id) OR dial=CONCAT('Local/',id,'@nq-ios-wake')) ORDER BY id")
 for e in "$@"; do
   [[ "$e" =~ ^[0-9]{2,6}$ ]] || { echo "✖ $e مش رقم تحويلة"; continue; }
   CUR=$(SQL "SELECT dial FROM devices WHERE id='$e'")
