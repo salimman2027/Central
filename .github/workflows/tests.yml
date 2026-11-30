@@ -1,0 +1,29 @@
+name: Tests
+
+# بيشتغل مع كل رفع: لو فيه غلطة بتبان هنا (✖ أحمر) قبل ما توصل للسيرفر أو للموظفين
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install
+        run: pip install -q -r server/requirements.txt httpx pyflakes
+      - name: Syntax (Python / JS / bash) + phone.html copy
+        run: python tests/check_syntax.py
+      - name: Pyflakes (أخطاء واضحة في كود السيرفر)
+        run: python -m pyflakes server/*.py
+      - name: Server tests
+        run: |
+          set -e
+          for f in tests/test_*.py; do echo "== $f"; python "$f"; done

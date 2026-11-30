@@ -1,0 +1,17 @@
+name: iOS compile check
+on:
+  push:
+    branches: [ios-push]
+  workflow_dispatch:
+jobs:
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          cd ios
+          xcodebuild -project NQPhone.xcodeproj -scheme NQPhone -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build 2>&1 | grep -E "error|warning: .*(CallManager|WebViewController|AppDelegate)|BUILD" | head -60

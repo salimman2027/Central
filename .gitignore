@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+local.properties
+.gradle/
+build/
+.venv/
+.devdata/
+dev/.env
+desktop/node_modules/
+desktop/dist/
+.idea/
+
+# أسرار — ممنوع تترفع
+.env
+*.pem
+htpasswd
+session.key

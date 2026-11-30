@@ -1,0 +1,61 @@
+{
+  "name": "nq-phone",
+  "productName": "NQ Phone",
+  "version": "2.4.16",
+  "description": "NQ Phone — تليفون الشركة ولوحة التحكم في برنامج واحد",
+  "main": "main.js",
+  "author": "NQ",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "node scripts/sync-web.js && electron .",
+    "dist": "node scripts/sync-web.js && electron-builder --win nsis --x64 --publish never",
+    "dist:dir": "node scripts/sync-web.js && electron-builder --win dir --x64 --publish never -c.win.signAndEditExecutable=false"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "sa.nq.phone",
+    "productName": "NQ Phone",
+    "files": [
+      "main.js",
+      "preload-shell.js",
+      "preload-view.js",
+      "phone-extra.js",
+      "shell/**",
+      "theme/**",
+      "assets/**",
+      "web/**"
+    ],
+    "directories": {
+      "buildResources": "assets",
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/icon.ico",
+      "artifactName": "NQ-Phone-Setup-${version}.exe"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "NQ Phone"
+    },
+    "protocols": [
+      {
+        "name": "NQ Phone",
+        "schemes": [
+          "nqcall",
+          "callto",
+          "tel"
+        ]
+      }
+    ]
+  }
+}
