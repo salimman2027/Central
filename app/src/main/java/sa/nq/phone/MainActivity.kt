@@ -296,7 +296,7 @@ class MainActivity : Activity() {
         askPermissions()
         PhoneService.send(this, PhoneService.ACTION_START)
         KeepAlive.maybeShow(this)   // شاومي وغيره: Autostart + بدون قيود بطارية
-        handleAction(intent)
+        handleAction(intent, true)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -304,7 +304,28 @@ class MainActivity : Activity() {
         handleAction(intent)
     }
 
-    private fun handleAction(i: Intent?) {
+    private var lastDial = ""
+    private var lastDialAt = 0L
+
+    // رقم جاي من تطبيق تاني: tel:0500000000 أو nqphone://call?number=0500000000 أو extra باسم "number"
+    private fun dialFromIntent(i: Intent?, cold: Boolean) {
+        i ?: return
+        val raw = when (i.data?.scheme) {
+            "tel" -> i.data?.schemeSpecificPart
+            "nqphone" -> i.data?.getQueryParameter("number")
+            else -> i.getStringExtra("number")
+        } ?: return
+        i.data = null; i.removeExtra("number")                      // نستهلك الـIntent: مايتكررش لما الشاشة تتدار
+        val n = raw.replace(Regex("[^0-9+*#]"), "")
+        if (n.length < 3 || n.length > 20) return
+        val now = System.currentTimeMillis()
+        if (n == lastDial && now - lastDialAt < 2000) return          // نفس الرقم بسرعة: تجاهل
+        lastDial = n; lastDialAt = now
+        web.postDelayed({ web.evaluateJavascript("window.__nqDial && __nqDial('" + n + "')", null) }, if (cold) 2500L else 150L)
+    }
+
+    private fun handleAction(i: Intent?, cold: Boolean = false) {
+        dialFromIntent(i, cold)
         when (i?.getStringExtra(EXTRA_ACTION)) {
             "answer" -> web.post { web.evaluateJavascript("NQPhone.answer()", null) }
             "reject" -> web.post { web.evaluateJavascript("NQPhone.hangup()", null) }

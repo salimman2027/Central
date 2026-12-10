@@ -1952,6 +1952,22 @@ const NQAudio = {
   }
 };
 
+/* ---------- اتصال من تطبيق تاني (تطبيق الزيارات): Intent فيه رقم ← بيتصل على طول لما التطبيق يجهز ---------- */
+window.__nqDial = function (n) {
+  n = String(n || "").replace(/[^\d+*#]/g, "");
+  if (!n || n.length < 3 || n.length > 20) return;
+  clearInterval(window.__nqDialT); let tries = 0;
+  window.__nqDialT = setInterval(() => {
+    tries++;
+    const P = window.NQPhone;
+    const ready = !!P && (P.simOnly || (P.ua && P.ua.isRegistered()));
+    if (ready || (tries >= 40 && P && P.ua)) {          // جاهز، أو بعد ~٢٠ث ومسجّل دخول: كمّل (هيسأل الشريحة/السنترال لو لزم)
+      clearInterval(window.__nqDialT);
+      try { show("scrDial"); $("dialErr").textContent = ""; $("dialNum").textContent = n; window._pickedName = ""; P.call(n); } catch (e) {}
+    } else if (tries >= 240) clearInterval(window.__nqDialT);   // ٢ دقيقة: غالبًا مش مسجّل دخول، سيبه
+  }, 500);
+};
+
 /* ---------- لوحتي: آخر المكالمات وإحصائيات اليوم (على الشاشات الواسعة بس) ---------- */
 const NQHome = {
   fmt(sec) { const m = Math.floor(sec / 60); return m >= 60 ? Math.floor(m / 60) + "س " + (m % 60) + "د" : m + ":" + String(sec % 60).padStart(2, "0"); },
