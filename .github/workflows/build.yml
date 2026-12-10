@@ -50,5 +50,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # منمسحش الـ release: فيه ملفات تانية (EXE) — بنستبدل الـ APK بس
-          gh release view apk-eye >/dev/null 2>&1 || gh release create apk-eye --title "NQ Phone APK (eye fix)" --notes "7.0.17 + password eye fix" --prerelease --target apk-eye
+          gh release view apk-eye >/dev/null 2>&1 || gh release create apk-eye --title "NQ Phone APK (eye fix)" --notes "7.0.17 + eye fix + first-run login" --prerelease --target apk-eye
           gh release upload apk-eye NQPhone.apk --clobber

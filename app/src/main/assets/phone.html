@@ -1127,6 +1127,21 @@ html[data-v2][data-v2][data-v2][data-nq] body .v-card h3 { margin:16px 0 2px; fo
 </section>
 
 <!-- ================= settings sheet ================= -->
+<section id="scrLogin" class="screen">
+  <div class="brand"><div class="logo">NQ</div><h1>أهلاً بيك في NQ Phone</h1><p>ادخل باسم المستخدم وكلمة السر اللي المدير ادّاهوملك</p></div>
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 16px 12px">
+    <label class="lbl" for="loginU">اسم المستخدم</label>
+    <input id="loginU" class="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="مثلًا nq201" onkeydown="if(event.key==='Enter')$('loginP').focus()">
+    <label class="lbl" for="loginP">كلمة السر</label>
+    <input id="loginP" class="ltr" type="password" autocomplete="current-password" placeholder="••••••••" onkeydown="if(event.key==='Enter')NQFirst.go()">
+    <button id="loginBtn" class="btn" style="width:100%;margin-top:14px" onclick="NQFirst.go()">دخول</button>
+    <div id="loginErr" class="err"></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;gap:10px;margin-top:14px;font-size:13px">
+    <button class="btn light" style="flex:1;min-height:40px" onclick="NQFirst.skip()">كمّل من غير حساب</button>
+    <button class="btn light" style="flex:1;min-height:40px" onclick="showSettings();setTimeout(()=>{const b=$('srvBox');if(b){b.open=true;b.scrollIntoView({block:'center'})}},250)">إعدادات السيرفر</button>
+  </div>
+</section>
 <section id="scrSettings" class="screen" style="background:var(--bg);padding:20px 20px 110px;overflow:auto">
   <div class="v-old" style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap"><h2 style="margin:0;font-size:20px;flex:1">⚙️ الإعدادات <span class="ver" id="appVer" style="font-size:12px;font-weight:400"></span></h2></div>
   <div class="v-head"><h1>الإعدادات</h1></div>
@@ -2068,6 +2083,7 @@ window.nqBack = function () {
     const sh = [...document.querySelectorAll(".sheet-bg.on")]; if (sh.length) { sh[sh.length - 1].classList.remove("on"); return true; }
     const cur = (document.querySelector(".screen.on") || {}).id || "";
     if (cur === "scrCall" || cur === "scrIncoming") return false;
+    if (cur === "scrLogin") return false;   // شاشة الدخول أول مرة: الرجوع يقفل البرنامج زي أي تطبيق
     if (cur === "scrNote") { try { NQNotes.skip(); } catch (e) { show("scrDial"); } return true; }
     if (cur === "scrChat") { NQChat.list(); return true; }
     if (cur && cur !== "scrDial") { show("scrDial"); return true; }
@@ -4543,6 +4559,23 @@ window.onScanSent = raw => {
 setInterval(() => { if (document.visibilityState === "visible") NQFiles.refresh(); }, 60000);
 setTimeout(() => NQFiles.refresh(true), 3000);
 
+/* ---------- أول مرة: شاشة الدخول (اليوزر والباسورد) لو الموظف لسه ماسجّلش ----------
+   بتظهر بس لو مفيش حساب متسجّل وهو ماختارش «كمّل من غير حساب». الخروج من الإعدادات مابيرجّعهاش. */
+const NQFirst = {
+  need() { const s = store.get("nq_login", null); return !(s && s.ext && s.password) && !store.get("nq_first_skip", false); },
+  open() { const u = store.get("nq_user", null); $("loginU").value = (u && u.username) || ""; $("loginErr").textContent = ""; show("scrLogin"); setTimeout(() => { try { ($("loginU").value ? $("loginP") : $("loginU")).focus(); } catch (e) {} }, 350); },
+  async go() {
+    const u = $("loginU").value.trim(), p = $("loginP").value, e = $("loginErr"), b = $("loginBtn");
+    if (!u || !p) { e.textContent = "اكتب اسم المستخدم وكلمة السر"; return; }
+    b.disabled = true; e.textContent = "جاري الدخول…"; $("ext").value = u;
+    try { await NQAuth.signIn(u, p); } catch (x) {}
+    b.disabled = false;
+    const s = store.get("nq_login", null);
+    if (s && s.ext && s.password) { $("loginP").value = ""; e.textContent = ""; show("scrDial"); toast("✔ أهلاً بيك — دخلت بحسابك"); }
+    else e.textContent = ($("err").textContent || "فشل الدخول").replace(/^جاري الدخول…$/, "فشل الدخول");
+  },
+  skip() { store.set("nq_first_skip", true); show("scrDial"); toast("تقدر تدخل بحسابك بعدين من «المزيد ← الإعدادات»"); }
+};
 /* ---------- start ---------- */
 buildPad($("keypad"), dialKey);
 buildPad($("callPad"), d => NQPhone.dtmf(d));
@@ -4552,7 +4585,7 @@ NQSettings.apply(NQSettings.load());
   show("scrDial"); NQVia.chip();
   if (s && s.ext && s.password) { const u = store.get("nq_user", null); $("ext").value = (u && u.username) || s.ext; $("pwd").value = ""; $("pwd").placeholder = "متسجّل ✓";
     NQPhone.ext = s.ext; NQPhone._reg(false); NQPhone.login(s.ext, s.password, !!s.simOnly); }
-  else NQPhone._reg(false);
+  else { NQPhone._reg(false); if (NQFirst.need()) NQFirst.open(); }
   if (IS_APP && Android.setCreds && s && s.ext) Android.setCreds(NQSettings.load().host, s.ext, s.password);
   if ($("simUp")) { $("simUp").checked = !!NQPrefs.get("simUpload", false); if ($("simUp").checked) NQSim.cfg(true); NQSim.refresh(); }
   try { NQTone.render(); } catch (e) {}
