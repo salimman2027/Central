@@ -1,0 +1,289 @@
+/* تصميم شاشة الاتصال الجديد — ديسكتوب فقط (مش بيدخل في نسخة الموبايل) */
+/* =====================================================================
+   فصل المنصات (v2.6.1): ملف phone.html مشترك حرفياً بين الموبايل والويندوز
+   (app/src/main/assets/phone.html هو المصدر، وdesktop/web/phone/phone.html
+   نسخة متطابقة ينسخها desktop/scripts/sync-web.js، والاختبار بيفرض التطابق).
+   التجميل منفصل لكل منصة: desktop/preload-view.js بيحقن — للتليفون بس —
+   tokens.css + phone.css + phone-desktop.css فوق الأنماط المضمّنة في phone.html،
+   والموبايل ما بيحقنش الملفات دي إطلاقاً. يعني أي حاجة في الملف ده ديسكتوب بس،
+   والتعديل هنا مش بيغيّر الموبايل خالص. الطبقة دي هي الأخيرة فبتكسب أي تعارض.
+   ===================================================================== */
+
+/* ===== شاشة الاتصال — التصميم الجديد (ديسكتوب) ===== */
+/* عنصر 1 (v2.6.1): لوحة الاتصال عمودان من عرض 900px لفوق في التليفون
+   (≈ شباك 1180 مع القايمة الجانبية): اللوحة على اليمين، و«لوحتي»
+   (بحث ذكي + الأكثر اتصالاً + آخر المكالمات) على الشمال. تحت 900px عمود واحد
+   و«لوحتي» لوحة قابلة للطي تحت اللوحة بزر، عشان المقاس المدمج 1024×640 ما يتكسرش. */
+html[data-nq][data-nq] body {
+  #homePanel { display:none !important; }
+  &.nq-home-open #homePanel { display:flex !important; flex-direction:column; gap:14px; width:min(480px,100%) !important; margin-top:6px; }
+  #scrDial.on { display:flex !important; flex-direction:column; align-items:center; padding:0 28px 24px; grid-template-columns:none; }
+  #scrDial > * { width:min(380px,100%) !important; grid-column:auto; }
+  #scrDial .topbar { margin-top:20px; }
+  .pastebtn:not(.dirbtn), #btnPaste { display:none !important; }
+  .pastebtn.dirbtn { display:inline-flex !important; }   /* زرار التحويلات زي الموبايل (اللصق بكليك يمين أو Ctrl+V) */
+  .display { min-height:84px !important; padding:16px 16px 10px !important; border-radius:16px; }
+  .display .num { font-size:30px !important; min-height:38px !important; }
+  .display .num:empty::before { content:"اكتب الرقم أو كليك يمين للصق"; font-size:14px; letter-spacing:0; font-weight:400; color:var(--n-muted); }
+  .keypad { --k:68px !important; gap:12px 0 !important; margin-top:14px !important; }
+  .key { font-size:26px; }
+  .key small { font-size:10px; letter-spacing:2.5px; }
+  .round { width:62px !important; height:62px !important; }
+  .dialrow { padding-bottom:20px !important; }
+}
+#nqHomeToggle { width:min(380px,100%); margin-top:10px; padding:10px 14px; border-radius:var(--n-r); border:1px solid var(--n-line); background:var(--n-surface); color:var(--n-text); font-size:13px; font-weight:600; cursor:pointer; box-shadow:var(--n-shadow); display:flex; align-items:center; justify-content:space-between; }
+#nqHomeToggle:hover { border-color:var(--n-pri); background:var(--n-pri-soft); }
+#nqHomeToggle i { font-style:normal; color:var(--n-muted); }
+@media (min-width:900px) {
+  html[data-nq][data-nq] body {
+    #scrDial.on { display:grid !important; grid-template-columns:400px minmax(0,1fr) !important; column-gap:28px; justify-content:center; align-content:start; padding:0 28px 28px; }
+    #scrDial > * { width:auto !important; grid-column:1; }
+    #homePanel { display:flex !important; flex-direction:column; gap:14px; grid-column:2; grid-row:1 / span 9; margin-top:22px; align-self:start; }
+  }
+  #nqHomeToggle { display:none !important; }
+}
+html[data-nq][data-theme="dark"] body {
+  #scrDial { background:
+     radial-gradient(700px 420px at 15% 105%, rgba(15,118,110,.55), transparent 70%),
+     radial-gradient(600px 380px at 95% 0%, rgba(15,42,68,.35), transparent 70%),
+     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 600' preserveAspectRatio='none'%3E%3Cpath d='M0 420C200 330 360 520 620 430S1000 300 1200 400V600H0Z' fill='none' stroke='%233fc1c4' stroke-opacity='.28' stroke-width='1.5'/%3E%3Cpath d='M0 470C220 380 400 560 660 480S1020 360 1200 450V600H0Z' fill='%230F766E' fill-opacity='.10' stroke='%235fd0d2' stroke-opacity='.22'/%3E%3Cpath d='M0 520C260 440 420 590 700 530S1050 440 1200 500V600H0Z' fill='%230F766E' fill-opacity='.10'/%3E%3C/svg%3E") bottom/100% 70% no-repeat,
+     #0b1522 !important; }
+  /* الشكل 1: نفس الداكن بس من غير زجاج ولا توهج — أسطح مسطحة وظل واحد خفيف */
+  #scrDial .topbar, .display { background:var(--n-surface) !important; border:1px solid var(--n-line) !important; backdrop-filter:none !important; box-shadow:var(--n-shadow) !important; }
+  .key { background:var(--n-surface) !important; border:1px solid var(--n-line) !important; box-shadow:var(--n-shadow) !important; }
+  .key:hover { border-color:var(--n-pri) !important; box-shadow:var(--n-shadow) !important; }
+  .round.green { box-shadow:var(--n-shadow) !important; }
+  .del { color:#c9f0f0 !important; }
+}
+
+/* ===== عنصر 2 (v2.6.1): السجل كخط زمني باليوم =====
+   التجميع باليوم موجود أصلاً في phone.html (v-day/v-grp)؛ هنا شكل الخط الزمني:
+   نقطة في عنوان اليوم + خط رأسي على طرف بطاقة اليوم. الأزرار في كل سطر
+   (اتصال/واتساب/حفظ) بتتضاف من phone-extra.js وبتظهر لما تمرر الماوس على السطر. */
+html[data-nq][data-nq] body #logList .v-day { display:flex !important; align-items:center; gap:8px; font-weight:700; color:var(--n-text2); }
+html[data-nq][data-nq] body #logList .v-day::before { content:""; width:10px; height:10px; border-radius:50%; background:var(--n-pri); box-shadow:0 0 0 3px var(--n-pri-soft); flex-shrink:0; }
+html[data-nq][data-nq] body #logList .v-grp { border-inline-start:3px solid var(--n-pri); }
+.nq-logacts { display:flex; gap:6px; margin-inline-start:8px; opacity:0; transition:opacity .15s; flex-shrink:0; }
+#logList .v-lrow:hover .nq-logacts, #logList .v-lrow:focus-within .nq-logacts { opacity:1; }
+.nq-logacts button { padding:6px 10px; border-radius:99px; border:1px solid var(--n-line); background:var(--n-surface); color:var(--n-pri-text); font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap; }
+.nq-logacts button:hover { background:var(--n-pri-soft); border-color:var(--n-pri); }
+
+/* ===== عنصر 3 (v2.6.1): واتساب 3 أعمدة (من 900px لفوق) =====
+   العمود 1 (يمين): قايمة المحادثات #scrChats — بتفضل ظاهرة جنب المحادثة.
+   العمود 2 (نص): الرسايل #scrChat. العمود 3 (شمال): بيانات العميل والقوالب #nqWaSide
+   (بتتعبى من phone-extra.js من بيانات wainbox الحقيقية). تحت 900px السلوك العادي
+   (شاشة واحدة في المرة) عشان المقاس المدمج ما يتكسرش. */
+#nqWaSide { display:none; position:fixed; left:0; top:0; bottom:0; width:280px; flex-direction:column; gap:12px; padding:var(--n-pad); background:var(--n-surface); border-inline-end:1px solid var(--n-line); overflow-y:auto; z-index:5; }
+#nqWaSide h3 { font-size:var(--n-fs-h); margin:0; }
+#nqWaSide h4 { font-size:13px; margin:4px 0 0; color:var(--n-text2); }
+#nqWaSide .nq-cust { display:flex; flex-direction:column; gap:4px; background:var(--n-surface2); border:1px solid var(--n-line); border-radius:var(--n-r); padding:12px 14px; }
+#nqWaSide .nq-cust b { font-size:15px; }
+#nqWaSide .nq-cust span { font-size:12.5px; color:var(--n-muted); direction:ltr; text-align:right; }
+#nqWaSide .nq-acts { display:flex; gap:8px; }
+#nqWaSide .nq-acts button { flex:1; padding:9px 10px; border-radius:var(--n-r-sm); border:1px solid var(--n-line); background:var(--n-surface); color:var(--n-pri-text); font-size:13px; font-weight:600; cursor:pointer; }
+#nqWaSide .nq-acts button:hover { background:var(--n-pri-soft); border-color:var(--n-pri); }
+#nqWaSide .nq-tpls { display:flex; flex-direction:column; gap:6px; }
+#nqWaSide .nq-tpls button { text-align:right; padding:9px 12px; border-radius:var(--n-r-sm); border:1px solid var(--n-line); background:var(--n-surface); color:var(--n-text); font-size:13px; cursor:pointer; }
+#nqWaSide .nq-tpls button:hover { background:var(--n-pri-soft); border-color:var(--n-pri); }
+#nqWaSide .nq-empty { font-size:12.5px; color:var(--n-muted); background:var(--n-surface2); border-radius:12px; padding:10px 12px; }
+@media (min-width:900px) {
+  html[data-nq][data-nq] body.nq-wa3 #scrChats { display:flex !important; position:fixed !important; left:auto !important; right:0 !important; width:300px !important; top:0 !important; bottom:0 !important; }
+  html[data-nq][data-nq] body.nq-wa3 #scrChat { left:280px !important; right:300px !important; }
+  html[data-nq][data-nq] body.nq-wa3 #nqWaSide { display:flex !important; }
+}
+
+/* ===== عنصر 4 (v2.6.1): شريط مكالمة عائم + ملخص/تحليل بجانب المكالمة =====
+   الشريط ثابت فوق شاشة المكالمة (في مساحة الـ padding العلوي) وبيستخدم أزرار
+   المكالمة الموجودة أصلاً (كتم/تعليق/تحويل/ملاحظة/إنهاء) عن طريق الضغط عليها —
+   مفيش منطق مكالمات جديد. الموجة مؤشر بصري بس؛ الوقت الحقيقي من #cState.
+   لوحة التحليل بتتضاف جوه #callSide الموجودة أصلاً، وبتعرض الملاحظة الحية
+   الحقيقية، وإلا «لا يوجد تحليل بعد» — مفيش تحليل مختلق. */
+#nqCallBar { position:fixed; top:10px; left:50%; transform:translateX(-50%); z-index:9000; display:flex; align-items:center; gap:12px; max-width:min(680px,calc(100vw - 20px)); padding:8px 10px 8px 14px; border-radius:99px; background:var(--n-surface); color:var(--n-text); border:1px solid var(--n-line); box-shadow:var(--n-shadow-lg); direction:rtl; }
+#nqCallBar[hidden] { display:none; }
+#nqCallBar .nq-who { min-width:0; }
+#nqCallBar .nq-who b { display:block; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:180px; }
+#nqCallBar .nq-who small { color:var(--n-muted); font-size:12px; direction:ltr; display:block; text-align:right; }
+#nqCallBar .nq-state { font-variant-numeric:tabular-nums; font-size:13px; font-weight:600; color:var(--n-pri-text); white-space:nowrap; }
+#nqCallBar .nq-btns { display:flex; gap:6px; }
+#nqCallBar .nq-btns button { padding:7px 11px; border-radius:99px; border:1px solid var(--n-line); background:var(--n-surface2); color:var(--n-text); font-size:12.5px; font-weight:600; cursor:pointer; white-space:nowrap; }
+#nqCallBar .nq-btns button:hover { border-color:var(--n-pri); background:var(--n-pri-soft); }
+#nqCallBar .nq-btns .nq-hang { background:var(--n-bad); border-color:var(--n-bad); color:#fff; }
+.nq-eq { display:flex; align-items:flex-end; gap:2px; height:18px; flex-shrink:0; }
+.nq-eq i { width:3px; background:var(--n-pri); border-radius:2px; animation:nqEq 1s ease-in-out infinite; }
+.nq-eq i:nth-child(1) { height:8px; }
+.nq-eq i:nth-child(2) { height:16px; animation-delay:.2s; }
+.nq-eq i:nth-child(3) { height:11px; animation-delay:.4s; }
+@keyframes nqEq { 50% { transform:scaleY(.4); } }
+#nqCallAnalysis { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14); border-radius:var(--n-r); padding:14px; margin-top:12px; color:#fff; }
+#nqCallAnalysis h3 { font-size:14px; margin:0 0 8px; color:#fff; }
+#nqCallAnalysis .nq-note label { font-size:12px; opacity:.75; }
+#nqCallAnalysis .nq-note p { margin:4px 0 8px; font-size:13px; opacity:.95; }
+#nqCallAnalysis .nq-empty { font-size:12.5px; opacity:.75; background:rgba(255,255,255,.06); border-radius:12px; padding:10px 12px; }
+
+/* ===== عنصر 5 (v2.6.1): دائرة تقدم التارجت =====
+   الدائرة بتترسم من نفس النسبة اللي بيحسبها NQTargets.render (عرض شريط .prog)،
+   ونفس أرقام tProgTxt/tProgCnt بتفضل زي ما هي تحتها. الشريط نفسه ماتشالش. */
+#nqTargetRing { margin-bottom:6px; }
+#nqTargetRing .v-ringrow { align-items:center; }
+#nqTargetRing .v-ring b { font-size:var(--n-fs-big); }
+
+/* ===== عنصر 6 (v2.6.1): زرار الرجوع من وضع التركيز =====
+   بيظهر بس لما body عليها nq-focus (بيضيفها preload-view.js من رسالة main). */
+#nqFocusExit { position:fixed; z-index:9500; top:8px; inset-inline-start:8px; display:none; padding:8px 14px; border-radius:99px; border:1px solid var(--n-line); background:var(--n-surface); color:var(--n-text); font-size:13px; font-weight:700; cursor:pointer; box-shadow:var(--n-shadow); }
+body.nq-focus #nqFocusExit { display:block; }
+/* الزرار العائم فوق شريط الاتصال، فالشريط بينزل 48px في وضع التركيز عشان ما يتغطاش */
+body.nq-focus #scrDial .topbar { margin-top:48px !important; }
+
+/* ===== إصلاح 2.6.2: شاشة المكالمة تكمّل جوه الشباك (ديسكتوب بس) =====
+   المشكلة (من سكرين شوت المستخدم 2026-12-09): محتوى scrCall أطول من الشباك —
+   padding علوي 64px وسفلي 56px، أفاتار 96px، ساعة 40px، أزرار تحكم 60px،
+   زرار الإنهاء 72px + هامش 26px، وكل عنصر flex-shrink:0، والشاشة كلها
+   overflow-y:auto — فزرار الإنهاء الأحمر كان تحت خط الشباك وبيظهر منه طرف بس،
+   والشريط العائم كان بيغطي اللوحات، ولوحة العميل الشمال أطول من الشباك.
+   الحل هنا بس (phone-desktop.css = آخر طبقة ديسكتوب، بتتحقن بعد phone.css):
+   عمود flex يملا ارتفاع الشباك، العناصر تتقلص، زرار الإنهاء sticky في آخر
+   الشاشة فمستحيل يختفي حتى لو الزوم 110% فتح سكرول، والشريط العائم أنحف
+   واللوحات بتنزل تحته، ولوحة العميل بتسكرول جوه نفسها بس. مفيش تغيير في
+   phone.html ولا في منطق المكالمات ولا في أماكن الأزرار. */
+html[data-nq][data-nq] body #scrCall { display:flex !important; flex-direction:column !important; height:100% !important; overflow-y:auto !important; overflow-x:hidden !important; box-sizing:border-box !important; }
+html[data-nq][data-nq] body #scrCall > *:not(.spacer) { flex-shrink:1 !important; min-height:0 !important; }
+html[data-nq][data-nq] body #scrCall > .spacer { flex:1 1 0 !important; min-height:0 !important; }
+/* زرار الإنهاء: في آخر التدفق عادي، ومثبّت sticky على آخر الشاشة — لو المحتوى
+   زاد (زوم 110%، لوحة أرقام مفتوحة، ملاحظة مفتوحة) الشاشة بتسكرول لكن الزرار
+   بيفضل ظاهر بالكامل. مايتقلصش أبداً ومايتغطاش أبداً. */
+html[data-nq][data-nq] body #scrCall .round.red { flex-shrink:0 !important; position:sticky !important; bottom:10px !important; z-index:5 !important; }
+html[data-nq][data-nq] body #scrCall .ctrls { flex-shrink:0 !important; }
+html[data-nq][data-nq] body #scrCall #cDtmf { min-height:0 !important; font-size:18px !important; }
+/* لوحة العميل: ملاحظة أقصر فاللوحة ماتحتاجش سكرول في العادي، والسكرول الداخلي
+   موجود أصلاً كأمان (overflow:auto على #callSide). */
+html[data-nq][data-nq] body #scrCall .cnote { min-height:120px !important; }
+html[data-nq][data-nq] body #scrCall .cnote textarea { min-height:64px !important; }
+/* الشريط العائم: أنحف وأضيق، واسمه بيختصر بـ ellipsis نضيفة من غير ما يغطي
+   اللوحات — اللوحات بتنزل لتحته (top:52px) بدل ما يركب فوقها. */
+/* الشريط العائم: سطر واحد دائماً — حتى عند زوم 110% (إصلاح تابع، سكرين شوت 2026-12-10).
+   السبب: ميزانية 2.6.2 كانت غلط — max-width 560px أصغر من محتوى الشريط الحقيقي
+   (مقاس فعلي بالخط IBM Plex Sans Arabic: 6 أزرار ≈311px + الحالة ≈73px + الأيقونة ≈13px
+   + الاسم ≤160px + gaps/padding ≈44px = ≈601px)، فالأزرار كانت بتتقطع والشريط بيلف.
+   الحل: عرض 700px يكفي المحتوى بهامش ≈99px، وnowrap صريح في كل مستوى، والاسم بس هو
+   اللي بيتقلص (ellipsis)، والأزرار والحالة والأيقونة flex-shrink:0 فمستحيل تتقطع.
+   الحساب بالتفصيل في CHANGES-2026-12-09-call-screen-fit.md. */
+#nqCallBar { top:6px !important; padding:6px 8px 6px 12px !important; gap:8px !important; max-width:min(700px,calc(100vw - 32px)) !important; box-sizing:border-box !important; flex-wrap:nowrap !important; white-space:nowrap !important; overflow:hidden !important; }
+#nqCallBar .nq-eq { height:16px !important; flex-shrink:0 !important; }
+#nqCallBar .nq-who { flex:1 1 auto !important; min-width:0 !important; }
+#nqCallBar .nq-who b { max-width:160px !important; font-size:13.5px !important; overflow:hidden !important; text-overflow:ellipsis !important; }
+#nqCallBar .nq-who small { max-width:160px !important; overflow:hidden !important; text-overflow:ellipsis !important; }
+#nqCallBar .nq-state { font-size:12.5px !important; flex-shrink:0 !important; }
+#nqCallBar .nq-btns { display:flex !important; flex-wrap:nowrap !important; flex-shrink:0 !important; gap:6px !important; }
+#nqCallBar .nq-btns button { padding:6px 9px !important; font-size:12px !important; flex-shrink:0 !important; white-space:nowrap !important; }
+@media (min-width:900px) {
+  /* عمودان: اللوحة الداكنة ولوحة العميل بيبدأوا تحت الشريط العائم (52px)،
+     والـ padding السفلي 14px بدل 56px عشان زرار الإنهاء يدخل في الشباك.
+     ميزانية الارتفاع في المدمج (شباك 640 − هيدر 64 = 576px): 52 + 14 +
+     شارة 28 + أفاتار 68 + اسم 36 + رقم 22 + ساعة 44 + جودة 24 + موجة 46 +
+     تحكم 148 + إنهاء 68 ≈ 550px — بتدخل من غير سكرول في 100%. */
+  html[data-nq][data-nq] body #scrCall { padding:52px 40px 14px 448px !important; }
+  html[data-nq][data-nq] body #scrCall::before { top:52px !important; bottom:14px !important; }
+  html[data-nq][data-nq] body #scrCall .v-pill { margin:0 !important; }
+  html[data-nq][data-nq] body #scrCall .avatar { width:60px !important; height:60px !important; font-size:28px !important; line-height:60px !important; margin:8px 0 0 !important; }
+  html[data-nq][data-nq] body #scrCall .who-name.big { font-size:21px !important; margin:8px 0 0 !important; }
+  html[data-nq][data-nq] body #scrCall .num { font-size:15px !important; margin:2px 0 0 !important; }
+  html[data-nq][data-nq] body #scrCall #cState { margin:6px 0 0 !important; }
+  html[data-nq][data-nq] body #scrCall #cState.clock { font-size:28px !important; letter-spacing:1px !important; }
+  html[data-nq][data-nq] body #scrCall .v-qual { margin-top:4px !important; }
+  html[data-nq][data-nq] body #scrCall .micwrap { margin-top:6px !important; }
+  html[data-nq][data-nq] body #scrCall .micwrap .micbars { height:20px !important; }
+  html[data-nq][data-nq] body #scrCall .micwrap small { margin-top:4px !important; font-size:11.5px !important; }
+  html[data-nq][data-nq] body #scrCall .heldchip, html[data-nq][data-nq] body #scrCall .v-conf { margin-top:8px !important; }
+  html[data-nq][data-nq] body #scrCall .ctrls { margin:6px 0 0 !important; gap:8px 16px !important; }
+  html[data-nq][data-nq] body #scrCall .ctrl { gap:6px !important; font-size:12.5px !important; }
+  html[data-nq][data-nq] body #scrCall .ctrl b { width:46px !important; height:46px !important; }
+  html[data-nq][data-nq] body #scrCall .ctrl b svg { width:22px !important; height:22px !important; }
+  html[data-nq][data-nq] body #scrCall .round.red { width:60px !important; height:60px !important; margin:8px auto 0 !important; }
+  html[data-nq][data-nq] body #scrCall .incall-pad.on { margin-bottom:10px !important; }
+  html[data-nq][data-nq] body #scrCall #callSide { top:52px !important; bottom:14px !important; gap:12px !important; }
+  html[data-nq][data-nq] body #scrCall #callSide .ccard { padding:12px 16px !important; }
+  html[data-nq][data-nq] body #scrCall #callSide .ccard > div { padding:5px 0 !important; }
+  html[data-nq][data-nq] body #scrCall #callSide .cnote { padding:12px 16px !important; }
+  html[data-nq][data-nq] body #scrCall #nqCallAnalysis { padding:10px 12px !important; margin-top:0 !important; }
+}
+@media (max-width:899px) {
+  /* عمود واحد (وضع التركيز 420px): نفس الضمان — الزرار sticky والـ padding
+     العلوي بيخلّي مكان للشريط العائم. */
+  html[data-nq][data-nq] body #scrCall { padding:52px 20px 12px !important; }
+  html[data-nq][data-nq] body #scrCall .avatar { width:72px !important; height:72px !important; font-size:32px !important; line-height:72px !important; margin:10px 0 0 !important; }
+  html[data-nq][data-nq] body #scrCall #cState.clock { font-size:30px !important; }
+  html[data-nq][data-nq] body #scrCall .ctrl b { width:56px !important; height:56px !important; }
+  html[data-nq][data-nq] body #scrCall .round.red { width:64px !important; height:64px !important; margin:10px auto 0 !important; }
+}
+/* شباك قصير (المدمج 640px): تصغير إضافي عشان الزرار يفضل ظاهر من غير سكرول. */
+@media (max-height:700px) {
+  html[data-nq][data-nq] body #scrCall .avatar { width:52px !important; height:52px !important; font-size:26px !important; line-height:52px !important; }
+  html[data-nq][data-nq] body #scrCall #cState.clock { font-size:24px !important; }
+  html[data-nq][data-nq] body #scrCall .micwrap .micbars { height:16px !important; }
+  html[data-nq][data-nq] body #scrCall .ctrl b { width:42px !important; height:42px !important; }
+  html[data-nq][data-nq] body #scrCall .round.red { width:56px !important; height:56px !important; }
+}
+@media (max-height:620px) {
+  html[data-nq][data-nq] body #scrCall .micwrap small { display:none !important; }
+  html[data-nq][data-nq] body #scrCall .who-name.big { font-size:20px !important; }
+}
+
+/* ===== إصلاح 2.6.2 (تابع — سكرين شوت حقيقي بزوم 110%، 2026-12-10) =====
+   المشاكل التلاتة من السكرين شوت، وكلها في الملف ده بس (ديسكتوب):
+   1) الشريط العائم بيلف على سطرين عند 110% — اتصلّح فوق (عرض 700px + nowrap صريح).
+   2) فراغ ضخم فوق زرار الإنهاء وتحته في الشبابيك الطويلة: الـ spacer في 2.6.2 كان
+      بيجمع كل المساحة الفاضية في مكان واحد (flex:1)، فالزرار كان بيبان معزول في فراغ.
+      الحل: في الشبابيك اللي المحتوى بيدخل فيها (ارتفاع CSS ‏≥640px) المساحة بتتوزع
+      بالتساوي بين كل عناصر الشاشة (space-evenly) والـ spacer بيتعطّل، فالزرار بيفضل
+      في آخر الشاشة من غير فراغ ضخم فوقه ولا تحته. `safe` بتخلي التوزيع يرجع flex-start
+      لو المحتوى زاد فجأة (لوحة أرقام مفتوحة) فأول الشاشة مايتقصّش أبداً — والـ sticky
+      بتاع الإنهاء ضمان تاني. تحت 640px السلوك القديم (spacer + sticky) زي ما هو،
+      لأن مفيش مساحة فاضية أصلاً هناك.
+   3) لوحة «ملخص وتحليل المكالمة» باهتة ومقصوصة: كانت نص أبيض على خلفية بيضا شفافة
+      (مصممة كأنها على اللوحة الداكنة) وهي جوه #callSide الفاتحة، فكانت شبه مختفية،
+      وبتتقلص (flex-shrink) فبتتقص. الحل: بطاقة فاتحة صلبة بنص غامق زي باقي لوحة العميل،
+      وflex-shrink:0، و#callSide بتسكرول جواها فاللوحة توصلها كاملة. */
+@media (min-height:640px) {
+  html[data-nq][data-nq] body #scrCall { justify-content:space-evenly !important; justify-content:safe space-evenly !important; }
+  html[data-nq][data-nq] body #scrCall > .spacer { flex:0 0 0 !important; min-height:0 !important; }
+}
+/* لوحة التحليل: بطاقة فاتحة واضحة (بدل نص أبيض على شفاف)، وماتتقلصش، ولوحة العميل
+   بتسكرول جواها — فاللوحة ظاهرة كاملة ونصها واضح في أي زوم.
+   إصلاح 2.6.2 (تابع): السكرول الداخلي للوحة العميل للعمودين بس (عرض CSS ‏≥900px
+   — اللوحة هناك absolute وطولها مقيّد). في العمود الواحد (شباك ضيق / زوم 110%)
+   اللوحة جوه تدفق شاشة المكالمة نفسها والشاشة هي اللي بتسكرول؛ سكرول داخلي
+   هنا كان بيطلع شريط سكرول على الشمال (RTL) جنب صندوق الملاحظة. */
+@media (min-width:900px) {
+  html[data-nq][data-nq] body #scrCall #callSide { overflow-y:auto !important; overflow-x:hidden !important; min-height:0 !important; z-index:1 !important; }
+}
+@media (max-width:899px) {
+  html[data-nq][data-nq] body #scrCall #callSide { overflow:visible !important; max-height:none !important; }
+}
+html[data-nq][data-nq] body #scrCall #callSide > * { flex-shrink:0 !important; }
+#nqCallAnalysis { background:var(--n-surface) !important; border:1px solid var(--n-line) !important; color:var(--n-text) !important; box-shadow:var(--n-shadow) !important; flex-shrink:0 !important; }
+#nqCallAnalysis h3 { color:var(--n-text) !important; }
+#nqCallAnalysis .nq-note label { color:var(--n-muted) !important; opacity:1 !important; }
+#nqCallAnalysis .nq-note p { color:var(--n-text) !important; opacity:1 !important; }
+#nqCallAnalysis .nq-empty { background:var(--n-surface2) !important; color:var(--n-muted) !important; opacity:1 !important; }
+/* الشريط في النوافذ الضيقة (عرض CSS ‏<700px): الأيقونة ورقم التليفون بيختفوا
+   والاسم بيصغّر — الأزرار والحالة بيفضلوا كاملين في سطر واحد. */
+@media (max-width:700px) {
+  #nqCallBar .nq-eq { display:none !important; }
+  #nqCallBar .nq-who small { display:none !important; }
+  #nqCallBar .nq-who b { max-width:90px !important; }
+  #nqCallBar .nq-btns button { padding:5px 7px !important; font-size:11.5px !important; }
+}
+/* الشريط في وضع التركيز (شباك 420px): الاسم والأيقونة مخفيين — الاسم ظاهر كبير
+   في شاشة المكالمة نفسها — وزرار «القائمة» مخفي لأن القايمة مخفية أصلاً في التركيز.
+   يفضل: الحالة + 5 أزرار في سطر واحد (≈330px في 366px متاحة عند 110%). */
+body.nq-focus #nqCallBar { max-width:calc(100vw - 16px) !important; }
+body.nq-focus #nqCallBar .nq-who { display:none !important; }
+body.nq-focus #nqCallBar .nq-eq { display:none !important; }
+body.nq-focus #nqCallBar .nq-btns button[data-k="side"] { display:none !important; }
+body.nq-focus #nqCallBar .nq-btns button { padding:5px 7px !important; font-size:11.5px !important; }
+
+#nqCtx { position:fixed; z-index:99999; min-width:170px; padding:6px; border-radius:16px; background:var(--n-surface,#fff); color:var(--n-text,#111); border:1px solid var(--n-line,#ddd); box-shadow:0 18px 50px -12px rgba(0,0,0,.55); font:14px/1 inherit; direction:rtl; }
+#nqCtx button { display:flex; align-items:center; gap:10px; width:100%; padding:10px 12px; border:0; background:none; color:inherit; font:inherit; border-radius:8px; cursor:pointer; text-align:start; }
+#nqCtx button:hover { background:var(--n-pri-soft,#eef); }
+#nqCtx kbd { margin-inline-start:auto; opacity:.5; font:11px monospace; direction:ltr; }
+#nqCtx svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }

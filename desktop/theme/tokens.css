@@ -1,0 +1,41 @@
+/* NQ Design System — الشكل 1: التطوير الهادي (v2.6.0)
+   هوية واحدة: كحلي #0F2A44 + أخضر مائي #0F766E، حواف 16، ظل خفيف واحد،
+   تدرج خط واحد (عناوين 18/14، أرقام كبيرة 24/20، نص 13)، مسافات 12-14.
+   أي لون/حجم جديد لازم ييجي من هنا، مش من ملف شاشة لوحده. */
+html[data-nq][data-theme="light"], html[data-nq]:not([data-theme]) {
+  --n-bg:#F4F6F8; --n-surface:#FFFFFF; --n-surface2:#F7F8FC; --n-line:#E3E7F0; --n-line2:#EDF0F6;
+  --n-text:#14202E; --n-text2:#47516B; --n-muted:#7A849C;
+  --n-navy:#0F2A44; --n-teal:#0F766E;
+  --n-pri:var(--n-teal); --n-pri-h:#0B5E58; --n-pri-soft:#E3F3F3; --n-pri-text:#0B5E58;
+  --n-r:16px; --n-r-sm:12px; --n-pad:14px;
+  --n-fs-title:18px; --n-fs-h:14px; --n-fs-body:13px; --n-fs-big:24px;
+  --n-ok:#1FA36C; --n-ok-soft:#E3F6EE; --n-ok-text:#0B7B57;
+  --n-warn:#E8A23A; --n-warn-soft:#FDF1DC; --n-warn-text:#A8630A;
+  --n-bad:#E5484D; --n-bad-soft:#FCE8EA; --n-bad-text:#B8303F;
+  --n-info:#2B86D1; --n-info-soft:#E4F1FB;
+  --n-shadow:0 1px 2px rgba(26,34,56,.05), 0 8px 24px -12px rgba(26,34,56,.14);
+  --n-shadow-lg:0 20px 50px -20px rgba(26,34,56,.35);
+  --n-call1:var(--n-navy); --n-call2:#0A1F33;
+  color-scheme:light;
+}
+html[data-nq][data-theme="dark"] {
+  --n-bg:#0B1522; --n-surface:#13202F; --n-surface2:#182839; --n-line:#243649; --n-line2:#1C2C3D;
+  --n-text:#E7EBF7; --n-text2:#B4BDD6; --n-muted:#8591AF;
+  --n-navy:#0F2A44; --n-teal:#0F766E;
+  --n-pri:#3FC1C4; --n-pri-h:#5FD0D2; --n-pri-soft:rgba(63,193,196,.15); --n-pri-text:#7FDADC;
+  --n-ok:#2FC596; --n-ok-soft:rgba(47,197,150,.15); --n-ok-text:#5BD9B1;
+  --n-warn:#F0A83A; --n-warn-soft:rgba(240,168,58,.15); --n-warn-text:#F4BB62;
+  --n-bad:#F06A79; --n-bad-soft:rgba(240,106,121,.15); --n-bad-text:#F58E99;
+  --n-info:#5AA9EA; --n-info-soft:rgba(90,169,234,.15);
+  --n-shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 28px -14px rgba(0,0,0,.6);
+  --n-shadow-lg:0 24px 60px -20px rgba(0,0,0,.8);
+  --n-call1:var(--n-navy); --n-call2:#0A1F33;
+  --n-r:16px; --n-r-sm:12px; --n-pad:14px;
+  --n-fs-title:18px; --n-fs-h:14px; --n-fs-body:13px; --n-fs-big:24px;
+  color-scheme:dark;
+}
+
+/* ===== الكثافة المدمجة (body/html عليها data-density="compact") — نفس الشكل، مسافات وخط أقل درجة ===== */
+html[data-nq][data-density="compact"] body { font-size:12px; }
+html[data-nq][data-density="compact"] body .page, html[data-nq][data-density="compact"] body #scrSettings, html[data-nq][data-density="compact"] body #scrNote { padding-top:16px !important; }
+html[data-nq][data-density="compact"] body .card, html[data-nq][data-density="compact"] body details { padding:10px 12px !important; }
