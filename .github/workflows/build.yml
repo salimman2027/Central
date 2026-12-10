@@ -1,0 +1,54 @@
+name: Build APK
+
+on:
+  push:
+    paths: ["app/**", "build.gradle.kts", "settings.gradle.kts", "gradle.properties", ".github/workflows/build.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Signing key
+        env:
+          KS_B64: ${{ secrets.NQ_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/nq.jks"
+            echo "NQ_KEYSTORE_FILE=$RUNNER_TEMP/nq.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::مفيش NQ_KEYSTORE_B64 في Secrets — الـ APK هيتوقّع بمفتاح مؤقت ومش هيتحدّث فوق النسخة القديمة"
+          fi
+      - name: Build
+        env:
+          NQ_KEYSTORE_PASS: ${{ secrets.NQ_KEYSTORE_PASS }}
+          NQ_KEY_ALIAS: ${{ secrets.NQ_KEY_ALIAS }}
+          NQ_KEY_PASS: ${{ secrets.NQ_KEY_PASS }}
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          gradle :app:assembleDebug --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk NQPhone.apk
+          rm -f "$RUNNER_TEMP/nq.jks"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NQPhone-apk
+          path: NQPhone.apk
+      - name: Publish download link
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # منمسحش الـ release: فيه ملفات تانية (EXE) — بنستبدل الـ APK بس
+          gh release view nqphone-7.0.18 >/dev/null 2>&1 || gh release create nqphone-7.0.18 --title "NQ Phone 7.0.18 (Android)" --notes "اتصال من التطبيقات التانية: tel: و nqphone://call?number= — + شاشة الدخول أول مرة + عدسة الباسورد" --prerelease --target apk-7.0.18
+          gh release upload nqphone-7.0.18 NQPhone.apk --clobber

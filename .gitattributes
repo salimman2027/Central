@@ -1,0 +1,9 @@
+# الملفات بتتخزن بصيغة Linux (LF) حتى لو اتعدّلت على ويندوز — عشان install.sh يشتغل على السيرفر
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.png binary
+*.ico binary
+*.woff2 binary
+*.pdf binary
+*.jar binary
